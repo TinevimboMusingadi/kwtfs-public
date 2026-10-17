@@ -12,7 +12,7 @@ import json
 
 GENRES = ("decision", "compare", "rubric", "arith", "wordproblem", "knowledge")
 ANSWER_TYPES = ("letter", "number", "text")
-SPLITS = ("pool", "sft", "rl", "val", "test", "ood")
+SPLITS = ("pool", "sft", "rl", "val", "test", "ood", "ood_hard")  # ood_hard: v3
 MAX_OPTIONS = 6  # option letters A-F are single Qwen tokens (kwtfs.format.LETTERS)
 
 

@@ -17,6 +17,8 @@ import json
 import pathlib
 import time
 
+from kwtfs.train import grpo as _grpo  # stdlib-only at import time
+
 
 def main() -> None:
   ap = argparse.ArgumentParser()
@@ -31,7 +33,7 @@ def main() -> None:
   ap.add_argument("--tag-weight", type=float, default=5.0,
                   help="loss weight on the genre+mode tag tokens (one decision token "
                   "among ~40 otherwise gets little gradient)")
-  ap.add_argument("--model", help="name=hf_id, e.g. qwen3-4b=Qwen/Qwen3-4B (bf16 compute)")
+  _grpo.add_model_args(ap)
   ap.add_argument("--completion-window", type=int, default=0,
                   help="compute vocab logits only for this many positions from the "
                   "start of the completion (f32 logits over every prompt position OOMed "
@@ -55,11 +57,7 @@ def main() -> None:
   with open(args.examples, encoding="utf-8") as handle:
     data = [json.loads(line) for line in handle]
   print(f"[sft] {len(data)} examples", flush=True)
-  overrides = list(args.overrides)
-  if args.model:
-    name, hf_id = args.model.split("=")
-    overrides = grpo.model_overrides(name, hf_id) + ["model_config.dtype=bfloat16"] + overrides
-  model, tokenizer = grpo.load_model(None, overrides)
+  model, tokenizer = grpo.load_model(None, grpo.stage_overrides(args))
   pad = tokenizer.pad_id()
 
   def encode(ex):

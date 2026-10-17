@@ -15,6 +15,7 @@ Environment variables (the flags below set them):
   KWT_CONFIG      config file name in configs/ or a path (default grpo_4b.yaml)
   KWT_REWARD_OFF, KWT_BETA, KWT_ANNEAL_COMPLETIONS   see kwtfs/rewards.py
   KWT_UTILITIES, KWT_RL_DATA                         see kwtfs/tasks.py
+  KWTFS_MODEL     name=hf_id default for every stage's --model (default qwen3-4b=Qwen/Qwen3-4B)
 """
 
 from __future__ import annotations
@@ -28,6 +29,32 @@ import time
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 DEFAULT_CONFIG = "grpo_4b.yaml"
+
+
+DEFAULT_MODEL = os.environ.get("KWTFS_MODEL", "qwen3-4b=Qwen/Qwen3-4B")
+
+
+def add_model_args(ap) -> None:
+  """--model and --mesh, shared by profiling, prep, SFT and evaluation."""
+  ap.add_argument("--model", default=DEFAULT_MODEL,
+                  help="name=hf_id, e.g. qwen3-8b=Qwen/Qwen3-8B (default $KWTFS_MODEL)")
+  ap.add_argument("--mesh", help="FSDPxTP, e.g. 4x1 to shard the model over 4 chips "
+                  "(a flag because gcloud metadata cannot carry commas)")
+
+
+def mesh_overrides(mesh: str | None) -> list[str]:
+  if not mesh:
+    return []
+  fsdp, tp = mesh.lower().split("x")
+  return [f"model_config.mesh.shape=({int(fsdp)},{int(tp)})"]
+
+
+def stage_overrides(args) -> list[str]:
+  """Model, bf16 compute and mesh overrides for a non-RL stage, then the user's own."""
+  name, hf_id = args.model.split("=")
+  dtype = [] if any(o.startswith("model_config.dtype=") for o in args.overrides) else [
+      "model_config.dtype=bfloat16"]
+  return model_overrides(name, hf_id) + dtype + mesh_overrides(args.mesh) + list(args.overrides)
 
 
 def model_overrides(name: str, hf_id: str) -> list[str]:
@@ -274,9 +301,7 @@ def main() -> None:
   out = pathlib.Path(args.out)
   out.mkdir(parents=True, exist_ok=True)
   overrides = (SMOKE if args.smoke else []) + list(args.overrides)
-  if args.mesh:
-    fsdp, tp = args.mesh.split("x")
-    overrides.append(f"model_config.mesh.shape=({fsdp},{tp})")
+  overrides += mesh_overrides(args.mesh)
   if args.random_weights:
     _random_weights_patch()
   pipe = build(overrides)

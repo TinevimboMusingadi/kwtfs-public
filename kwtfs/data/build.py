@@ -141,7 +141,76 @@ def _ood_arith() -> list[schema.Item]:
   return shifted
 
 
+def hard_ood(n_per_cell: int = 25) -> list[schema.Item]:
+  """v3 harder OOD split ("ood_hard"), generated fresh so v2's splits stay identical:
+  7-8 digit multi-step arithmetic, depth-4 scoring rules (two stacked thresholds),
+  and 8-9 digit comparisons that differ by 1-3. Nothing here is in any v2 split."""
+  out = []
+  for digits in (7, 8):
+    for steps in (2, 3, 4):
+      for i in range(n_per_cell):
+        rng = sources._rng("hard-arith", digits, steps, i)  # pylint: disable=protected-access
+        a = rng.randint(10 ** (digits - 1), 10 ** digits - 1)
+        b = rng.randint(10 ** (digits - 3), 10 ** (digits - 2))
+        c, d = rng.randint(2, 9), rng.randint(10 ** (digits - 3), 10 ** (digits - 2))
+        q, gold = {
+            2: (f"A delivery has {a} boxes with {c} parts each. {b} parts are removed. How many parts are left?", a * c - b),
+            3: (f"Two depots each receive {a} parcels and each dispatches {b}. Then {d} more arrive at the first depot. How many parcels are there in total?", 2 * (a - b) + d),
+            4: (f"A shop has {a} pens. It sells {b // 10} pens a day for {c} days, then receives {d} more. How many pens does it have?", a - (b // 10) * c + d),
+        }[steps]
+        shown = rng.random() < 0.5
+        options, g = sources._with_options(rng, gold, ("hard", digits, steps, i), shown)  # pylint: disable=protected-access
+        out.append(schema.Item(
+            id=f"proc-arith-hard-{digits}-{steps}-{i}", source="proc-arith-hard", licence="generated",
+            genre="arith", domain=f"arith-{steps}step", question=q, options=options, gold=g,
+            answer_type="number", split="ood_hard",
+            difficulty={"digits": digits, "steps": steps, "options_shown": shown}))
+  for i in range(n_per_cell * 4):
+    rng = sources._rng("hard-rubric", i)  # pylint: disable=protected-access
+    lo = rng.randint(100, 5000)
+    k = rng.randint(2, 5)
+    hi = lo + 5 * k + rng.randint(5, 300)  # the 5-cap of the inner rule comes before hi
+    target = i % 6  # drawn uniformly first, as in sources.procedural
+    if target == 0:
+      x = lo - rng.randint(1, 60)
+    elif target == 5:
+      x = rng.choice([lo + 4 * k + rng.randrange(hi - lo - 4 * k), hi + rng.randint(0, 60)])
+    else:
+      x = lo + (target - 1) * k + rng.randrange(k)
+    score = 0 if x < lo else (5 if x >= hi else min(5, 1 + (x - lo) // k))
+    assert score == target, (i, lo, hi, k, x, score)
+    rule = (f"score = 0 if items < {lo}; else 5 if items >= {hi}; "
+            f"else min(5, 1 + (items - {lo}) // {k})")
+    out.append(schema.Item(
+        id=f"proc-rubric-hard-{i}", source="proc-rubric-hard", licence="generated",
+        genre="rubric", domain="rubric-depth4", question=f"Using {rule}, score {x} items.",
+        options=[str(v) for v in range(6)], gold=str(score), answer_type="text", split="ood_hard",
+        difficulty={"depth": 4}))
+  for digits in (8, 9):
+    for i in range(n_per_cell * 2):
+      rng = sources._rng("hard-compare", digits, i)  # pylint: disable=protected-access
+      a = rng.randint(10 ** (digits - 1), 10 ** digits - 1)
+      b = a + rng.choice([-1, 1]) * rng.randint(1, 3)
+      if (a > b) != (i % 2 == 0):  # balance yes/no gold, as in sources.procedural
+        a, b = b, a
+      gold = "yes" if a > b else "no"
+      out.append(schema.Item(
+          id=f"proc-compare-hard-{digits}-{i}", source="proc-compare-hard", licence="generated",
+          genre="compare", domain="compare", question=f"Are {a} points more than {b} points?",
+          options=sources._shuffle_options(["yes", "no"], gold, ("hard-compare", digits, i)),  # pylint: disable=protected-access
+          gold=gold, answer_type="text", split="ood_hard",
+          difficulty={"digits": digits, "gap": "tiny"}))
+  return out
+
+
 def main() -> None:
+  import sys  # pylint: disable=g-import-not-at-top
+  if "--hard-ood" in sys.argv:  # v3: write the extra split next to items.jsonl
+    items = hard_ood()
+    OUT.mkdir(parents=True, exist_ok=True)
+    schema.write(OUT / "items_ood_hard.jsonl", items)
+    print(f"ood_hard: {len(items)} items -> {OUT / 'items_ood_hard.jsonl'}")
+    return
   items, report = build()
   OUT.mkdir(parents=True, exist_ok=True)
   schema.write(OUT / "items.jsonl", items)

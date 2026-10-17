@@ -12,6 +12,7 @@
 #   KWTFS_PROJECT   GCP project id
 #   KWTFS_BUCKET    GCS prefix for code, inputs, logs and outputs, e.g. gs://my-bucket/kwtfs
 # Optional env:
+#   RESUME=1        allow launching into a run that already has logs/out (spot resume)
 #   KWTFS_ZONE      zone (default us-east1-c). `launch` records the zone it used in
 #                   runs/<run>/zone, and the other commands read it back, so a run
 #                   launched by scripts/launch_any.sh is always found in the right zone.
@@ -48,6 +49,13 @@ case "$cmd" in
 launch)
   hours=${1:-3}; shift || true; [ "${1:-}" = "--" ] && shift
   args="$*"
+  # A run name that already produced logs or outputs is never reused: in v2 a
+  # relaunch overwrote three runs' step logs. Capacity retries (no VM ever ran)
+  # are fine. RESUME=1 deliberately continues a preempted run from its checkpoints.
+  if [ "${RESUME:-0}" != 1 ] && gcloud storage ls "$gcs/logs/" "$gcs/out/" >/dev/null 2>&1; then
+    echo "refusing: $gcs already has logs/ or out/ (pick a new run name, or RESUME=1)" >&2
+    exit 3
+  fi
   deadline=$(awk "BEGIN{printf \"%d\", $(date +%s) + $hours*3600}")
   echo "max cost: $(awk "BEGIN{print $hours*$RATE}") USD ($TYPE in $ZONE, ${hours}h at \$$RATE/h)"
   tmp=$(mktemp -d)

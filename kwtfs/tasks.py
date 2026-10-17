@@ -42,11 +42,14 @@ def control_for(item_id: str, options: list[str]) -> str:
 def row(rec: dict, utilities_key: str = "utilities") -> dict:
   options = rec["options"]
   control = control_for(rec["id"], options)
-  # "label" = the fixed measured profile: its utilities live under label["u"].
+  # "label" = the fixed measured profile: its utilities live under label["u"];
+  # any "label_*" key (e.g. label_onpolicy, measured on the SFT model) works the same.
   # (A first E6 run passed the whole label dict here, so route_regret found no
   # utility for any mode and became a constant that GRPO normalises away.)
-  utilities = (rec.get("label") or {}).get("u") if utilities_key == "label" else (
-      rec.get(utilities_key) or (rec.get("label") or {}).get("u"))
+  if utilities_key.startswith("label"):
+    utilities = (rec.get(utilities_key) or {}).get("u")
+  else:
+    utilities = rec.get(utilities_key) or (rec.get("label") or {}).get("u")
   return {
       "id": rec["id"],
       "prompts": fmt.chat_prompt(fmt.render_question(rec["question"], options), control),

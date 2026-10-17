@@ -23,6 +23,9 @@ for i in $(seq 1 "${TRIES:-30}"); do
       echo "$run launched in $z (try $i) at $(date -u +%H:%M)"
       exec bash scripts/tpu.sh heartbeat "$run"
     fi
+    if echo "$out" | grep -q "^refusing:"; then
+      echo "$out" | grep "^refusing:"; exit 3  # never retry into a run that already ran
+    fi
     echo "$run $z try $i: $(echo "$out" | grep -oE 'no more capacity|Reservation not found|Quota[^.]*|ERROR[^{]*' | head -1)"
   done
   sleep 300

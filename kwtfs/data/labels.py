@@ -182,7 +182,25 @@ def main() -> None:
   ap.add_argument("--report", action="store_true")
   ap.add_argument("--write", help="write items + labels jsonl here")
   ap.add_argument("--queue", help="write the audit review queue here")
+  ap.add_argument("--merge-into", help="labelled jsonl to extend instead of --items: rows keep "
+                  "everything they have and gain --key from this profile (on-policy labels)")
+  ap.add_argument("--key", default="label", help="field to write, e.g. label_onpolicy")
   args = ap.parse_args()
+  if args.merge_into:
+    if not args.write:
+      ap.error("--merge-into needs --write")
+    profiles = load_profiles(args.profile)
+    n = 0
+    with open(args.merge_into, encoding="utf-8") as src,          open(args.write, "w", encoding="utf-8") as handle:
+      for line in src:
+        rec = json.loads(line)
+        modes = profiles.get(rec["id"], {})
+        if all(m in modes for m in ("direct", "cot")):
+          rec[args.key] = label(utilities(modes, args.lam))
+          n += 1
+        handle.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    print(f"{args.key}: written for {n} rows")
+    return
   items = schema.read(args.items)
   profiles = load_profiles(args.profile)
   if args.report:
