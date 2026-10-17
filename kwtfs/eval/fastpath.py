@@ -51,14 +51,16 @@ class FastRunner:
     self.jnp = jnp
     self.dtype = getattr(model.config, "dtype", None) or jnp.bfloat16
 
-    @nnx.jit
+    # The cache is donated so each call updates it in place: without this every
+    # step held the old and new cache at once (first 8B smoke: OOM on one chip).
+    @nnx.jit(donate_argnums=(3,))
     def prefill(model, tokens, mask, cache):
       attn = gen_utils.make_causal_attn_mask(mask, cache_size)
       pos = gen_utils.build_positions_from_mask(mask)
       logits, cache = model(tokens, pos, cache, attn)
       return logits[:, -1, :].astype(jnp.float32), cache
 
-    @nnx.jit
+    @nnx.jit(donate_argnums=(5,))
     def step(model, token, pos, slot, valid, cache):
       # valid: [1, C] bool, the slots holding real tokens (pads excluded), up to `slot`.
       attn = (valid & (jnp.arange(cache_size)[None, :] <= slot))[:, None, :]
@@ -169,9 +171,18 @@ def latency(model, tok, rows: list[dict], controls=("auto", "cot")) -> dict:
   return report
 
 
-def parity(runner, fast: FastRunner, rows: list[dict], control: str = "auto") -> dict:
-  """Agreement between the batched Runner and the fast path on the same rows."""
+def parity(model, tok, rows: list[dict], control: str = "auto", batch: int = 4) -> dict:
+  """Agreement between the batched Runner and the fast path on the same rows.
+  The Runner (and its sampler KV cache) is freed before the fast path runs."""
+  import gc  # pylint: disable=g-import-not-at-top
+
+  from kwtfs.eval.evaluate import Runner  # pylint: disable=g-import-not-at-top
+
+  runner = Runner(model, tok, batch)
   ref = runner.run(rows, control)
+  del runner
+  gc.collect()
+  fast = FastRunner(model, tok)
   new = [fast.run_one(r, control) for r in rows]
   same_text = sum(a["completion"] == b["completion"] for a, b in zip(ref, new))
   mode = lambda c: (_HEAD.match(c) or [None, None, None])[2]

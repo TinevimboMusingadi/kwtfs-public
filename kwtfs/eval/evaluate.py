@@ -256,11 +256,16 @@ def main() -> None:
       latency(model, tok, sample, pathlib.Path(args.out) / name)
       if args.fast:
         from kwtfs.eval import fastpath  # pylint: disable=g-import-not-at-top
-        rep = {"latency": fastpath.latency(model, tok, sample),
-               "parity_auto": fastpath.parity(Runner(model, tok, args.batch),
-                                              fastpath.FastRunner(model, tok), sample)}
-        _log(f"{name} fast path: {rep}")
-        (pathlib.Path(args.out) / name / "latency_fast.json").write_text(json.dumps(rep, indent=2))
+        import gc  # pylint: disable=g-import-not-at-top
+        gc.collect()
+        dest = pathlib.Path(args.out) / name / "latency_fast.json"
+        rep = {"latency": fastpath.latency(model, tok, sample)}
+        _log(f"{name} fast path latency: {rep['latency']}")
+        dest.write_text(json.dumps(rep, indent=2))  # saved before the parity check
+        gc.collect()
+        rep["parity_auto"] = fastpath.parity(model, tok, sample)
+        _log(f"{name} fast path parity: {rep['parity_auto']}")
+        dest.write_text(json.dumps(rep, indent=2))
       continue
     runner = Runner(model, tok, args.batch)
     out = pathlib.Path(args.out) / name
