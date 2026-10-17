@@ -18,6 +18,7 @@ tokenisations of the tag boundary differ (checked by `parity`).
 
 from __future__ import annotations
 
+import functools
 import re
 import time
 
@@ -51,20 +52,26 @@ class FastRunner:
     self.jnp = jnp
     self.dtype = getattr(model.config, "dtype", None) or jnp.bfloat16
 
-    # The cache is donated so each call updates it in place: without this every
-    # step held the old and new cache at once (first 8B smoke: OOM on one chip).
-    @nnx.jit(donate_argnums=(3,))
-    def prefill(model, tokens, mask, cache):
+    # Split once and jit a pure function of the weights (as the Tunix sampler
+    # does): nnx.jit re-walks the whole module graph on every call, which cost
+    # ~100 ms per decode step on 8B in the first smoke run. The cache is donated
+    # so each call updates it in place instead of holding two copies.
+    graphdef, self.state = nnx.split(model)
+
+    @functools.partial(jax.jit, donate_argnums=(3,))
+    def prefill(state, tokens, mask, cache):
+      m = nnx.merge(graphdef, state)
       attn = gen_utils.make_causal_attn_mask(mask, cache_size)
       pos = gen_utils.build_positions_from_mask(mask)
-      logits, cache = model(tokens, pos, cache, attn)
+      logits, cache = m(tokens, pos, cache, attn)
       return logits[:, -1, :].astype(jnp.float32), cache
 
-    @nnx.jit(donate_argnums=(5,))
-    def step(model, token, pos, slot, valid, cache):
+    @functools.partial(jax.jit, donate_argnums=(5,))
+    def step(state, token, pos, slot, valid, cache):
       # valid: [1, C] bool, the slots holding real tokens (pads excluded), up to `slot`.
+      m = nnx.merge(graphdef, state)
       attn = (valid & (jnp.arange(cache_size)[None, :] <= slot))[:, None, :]
-      logits, cache = model(token, pos, cache, attn)
+      logits, cache = m(token, pos, cache, attn)
       return logits[:, -1, :].astype(jnp.float32), cache
 
     self._prefill, self._step = prefill, step
@@ -87,7 +94,7 @@ class FastRunner:
     tokens = jnp.asarray([[self.enc.pad_id()] * pad + ids], jnp.int32)
     mask = jnp.asarray([[False] * pad + [True] * len(ids)], jnp.bool_)
     cache = self.model.init_cache(1, self.C, self.dtype)
-    logits, cache = self._prefill(self.model, tokens, mask, cache)
+    logits, cache = self._prefill(self.state, tokens, mask, cache)
     valid = np.zeros((1, self.C), bool)
     valid[0, pad:length] = True
     state = {"slot": length, "pos": len(ids), "cache": cache, "logits": logits, "valid": valid}
@@ -95,7 +102,7 @@ class FastRunner:
     def feed(token_id):
       v = state["valid"]
       v[0, state["slot"]] = True
-      lg, c = self._step(self.model, jnp.asarray([[token_id]], jnp.int32),
+      lg, c = self._step(self.state, jnp.asarray([[token_id]], jnp.int32),
                          jnp.asarray([[state["pos"]]], jnp.int32), state["slot"],
                          jnp.asarray(v), state["cache"])
       state.update(slot=state["slot"] + 1, pos=state["pos"] + 1, cache=c, logits=lg)
