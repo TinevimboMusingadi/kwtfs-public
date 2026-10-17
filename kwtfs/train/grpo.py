@@ -66,6 +66,10 @@ def model_overrides(name: str, hf_id: str) -> list[str]:
 SMOKE = [
     *model_overrides("qwen3-0.6b", "Qwen/Qwen3-0.6B"),
     "batch_size=2",
+    # the config's micro batches (sized for 4 prompts/step) must divide batch_size
+    "rl_training_config.mini_batch_size=2",
+    "rl_training_config.rollout_micro_batch_size=2",
+    "rl_training_config.compute_logps_micro_batch_size=2",
     "rl_training_config.max_steps=2",
     "grpo_config.num_generations=2",
     "rollout_config.total_generation_steps=48",
