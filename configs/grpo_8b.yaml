@@ -1,9 +1,11 @@
 # GRPO for Qwen3-8B + LoRA (v3): same recipe as configs/grpo_4b.yaml.
-# Select with --config grpo_8b.yaml. 8B bf16 weights are 16.4 GB, more than one
-# 16 GB v5e chip, so EVERY stage runs on v5litepod-4 with --mesh 4x1 (FSDP over
-# 4 chips). RL holds a second weight copy (nnx.jit output) plus rollout KV:
-# ~33 GB of weights in 64 GB HBM. If the 2-step smoke OOMs, use v5litepod-8 and
-# --mesh 8x1 before touching the recipe.
+# Select with --config grpo_8b.yaml. Hardware (measured in the v3 smoke runs):
+#   RL       v6e-4 (TPU v6e, 32 GB HBM/chip), --mesh 4x1: ~11-20 s/step after a
+#            ~4 min first-step compile, ~$2.4 per 150-step run at spot prices.
+#   others   one v6e-1 chip holds 8B for profiling, SFT and eval (--mesh 1x1).
+# On v5e (16 GB/chip) 8B RL did not work: 4 chips OOM in the training step
+# (or need offload_to_cpu at ~220 s/step); 8 chips fail to load the decode
+# program on step 2. Launch with VERSION=v2-alpha-tpuv6e.
 
 model_config:
   model_name: "qwen3-8b"

@@ -17,7 +17,7 @@
 #                   runs/<run>/zone, and the other commands read it back, so a run
 #                   launched by scripts/launch_any.sh is always found in the right zone.
 #   TYPE            accelerator type (default v5litepod-1; RL used v5litepod-4)
-#   VERSION         TPU software version (default v2-alpha-tpuv5-lite)
+#   VERSION         TPU software version (default v2-alpha-tpuv5-lite; v6e: v2-alpha-tpuv6e)
 #   RATE            USD/hour for the whole slice, for the printed cost cap (default 0.50)
 #   MODULE          python module to run (default kwtfs.train.grpo)
 #   INPUT           space-separated local files / gs:// URIs staged to the VM's /opt/kwtfs/in/
@@ -31,7 +31,7 @@ PROJECT=$KWTFS_PROJECT
 BUCKET=${KWTFS_BUCKET%/}
 TYPE=${TYPE:-v5litepod-1}
 VERSION=${VERSION:-v2-alpha-tpuv5-lite}
-RATE=${RATE:-0.50}  # spot v5e was about $0.49 per chip-hour when this was written
+RATE=${RATE:-0.36}  # spot v5e, us-east1 (billing catalog, 2026-10); v6e is ~$0.58/chip-hour
 SPEND=runs/spend.csv
 
 cmd=${1:-}; shift || true
