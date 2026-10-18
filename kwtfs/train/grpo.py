@@ -233,6 +233,7 @@ def step_metrics(prompts, completions, rewards, advantages, **kwargs):
   n = max(len(parsed), 1)
   modes = collections.Counter(p.first_mode or "none" for p in parsed)
   row = {
+      "t": round(time.time(), 1),  # wall clock, for step-time / cost estimates
       "reward": float(sum(rewards) / n),
       "valid": sum(p.valid for p in parsed) / n,
       # exact-match logging metric (the reward uses fmt.is_correct)
