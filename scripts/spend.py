@@ -53,9 +53,15 @@ def main():
     ends = list(pool.map(lambda r: stat_time(f"{bucket}/{r}/logs/REASON"), runs))
   total = 0.0
   for run, start, end in zip(runs, starts, ends):
-    if start is None:
+    if start is None and not (pathlib.Path("runs") / run / "segments.csv").exists():
       continue
+    start = start or now
     hours = ((end or now) - start).total_seconds() / 3600 + OVERHEAD_H
+    seg = pathlib.Path("runs") / run / "segments.csv"  # earlier, preempted segments
+    if seg.exists():
+      for line in seg.read_text().split():
+        a, b = (dt.datetime.fromisoformat(x.replace("Z", "+00:00")) for x in line.split(","))
+        hours += (b - a).total_seconds() / 3600 + OVERHEAD_H
     rate, n = chips(types[run])
     cost = hours * rate * n
     total += cost
