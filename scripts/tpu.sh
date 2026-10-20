@@ -67,12 +67,17 @@ launch)
   if [ -z "${NO_HEARTBEAT:-}" ]; then
     heartbeat="$gcs/heartbeat"; date +%s | gcloud storage cp - "$heartbeat"
   fi
-  # A failed create (e.g. no spot capacity) exits non-zero here: nothing was started.
+  # Spot creates can return an error (timeout, ALREADY_EXISTS) while the VM keeps
+  # provisioning; then adopt the VM and wait for its gate below instead of leaving
+  # it to boot without a heartbeat. A create with no VM behind it still fails.
   gcloud compute tpus tpu-vm create "$vm" --project="$PROJECT" --zone="$ZONE" \
     --accelerator-type="$TYPE" --version="$VERSION" --spot --labels=kwtfs=1 \
     --scopes=https://www.googleapis.com/auth/cloud-platform \
     --metadata="kwtfs-name=$vm,kwtfs-zone=$ZONE,kwtfs-project=$PROJECT,kwtfs-deadline=$deadline,kwtfs-gcs=$gcs,kwtfs-heartbeat=$heartbeat,kwtfs-args=$args,kwtfs-module=${MODULE:-kwtfs.train.grpo}" \
-    --metadata-from-file=startup-script=scripts/vm_startup.sh
+    --metadata-from-file=startup-script=scripts/vm_startup.sh \
+  || { st=$(gcloud compute tpus tpu-vm describe "$vm" --zone="$ZONE" --project="$PROJECT" \
+              --format='value(state)' 2>/dev/null); [ -n "$st" ] || exit 1
+       echo "create returned an error but $vm exists in $ZONE ($st); adopting it"; }
   mkdir -p "runs/$run"
   echo "$ZONE" > "$zone_file"
   [ -f "$SPEND" ] || echo "run,type,zone,started_utc,max_hours,rate_usd_h,max_usd" > "$SPEND"
