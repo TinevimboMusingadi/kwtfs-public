@@ -95,12 +95,15 @@ launch)
 heartbeat)
   [ -n "${NO_HEARTBEAT:-}" ] && { echo "heartbeat disabled"; exit 0; }
   echo "heartbeat for $vm ($ZONE) every 5 min (Ctrl-C stops it; the VM then deletes itself within ~30 min)"
-  # Stop only when the VM is confirmed gone (NOT_FOUND). Ending on a network
-  # blip would let a healthy VM delete itself 30 min later.
+  # Stop only when the VM is confirmed gone (NOT_FOUND) or dead (a preempted spot
+  # VM stays listed as PREEMPTED; it never runs again). Ending on a network blip
+  # would let a healthy VM delete itself 30 min later.
   while true; do
     if ! out=$(gcloud compute tpus tpu-vm describe "$vm" --zone="$ZONE" --project="$PROJECT" \
           --format='value(state)' 2>&1); then
       echo "$out" | grep -q "NOT_FOUND" && break
+    elif [ "$out" = PREEMPTED ] || [ "$out" = TERMINATED ]; then
+      echo "$vm is $out"; break
     fi
     date +%s | gcloud storage cp - "$gcs/heartbeat" >/dev/null 2>&1 || true
     sleep 300
