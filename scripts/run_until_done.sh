@@ -20,6 +20,17 @@ echo $$ > "runs/$run/supervisor.pid"
 if gcloud storage cat "$gcs/logs/REASON" >/dev/null 2>&1; then  # idempotent: a finished run is skipped
   echo "[$run] already finished: $(gcloud storage cat "$gcs/logs/REASON")"; exit 0
 fi
+# A GUARD_OK left by an earlier VM that is no longer running would let the next launch
+# skip waiting for the new VM's own self-delete gate: record its segment and remove it.
+zone0=$(cat "runs/$run/zone" 2>/dev/null || echo "")
+if gcloud storage ls "$gcs/logs/GUARD_OK" >/dev/null 2>&1 && { [ -z "$zone0" ] || \
+   ! gcloud compute tpus tpu-vm describe "kwtfs-$run" --zone="$zone0" --project="$KWTFS_PROJECT" \
+       --format='value(state)' 2>/dev/null | grep -qE "READY|CREATING"; }; then
+  started=$(gcloud storage ls -l "$gcs/logs/GUARD_OK" 2>/dev/null | awk 'NR==1{print $2}')
+  last=$(gcloud storage ls -l "$gcs/logs/job.log" 2>/dev/null | awk 'NR==1{print $2}')
+  [ -n "$started" ] && echo "$started,${last:-$started}" >> "runs/$run/segments.csv"
+  gcloud storage rm "$gcs/logs/GUARD_OK" >/dev/null 2>&1 || true
+fi
 for attempt in $(seq 1 "${MAX_ATTEMPTS:-6}"); do
   echo "[$run] attempt $attempt at $(date -u +%H:%M)"
   if [ "$attempt" -gt 1 ] || gcloud storage ls "$gcs/logs/" >/dev/null 2>&1; then
