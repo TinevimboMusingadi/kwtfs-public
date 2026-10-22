@@ -17,6 +17,9 @@ run=$1; shift
 gcs="${KWTFS_BUCKET%/}/$run"
 mkdir -p "runs/$run"
 echo $$ > "runs/$run/supervisor.pid"
+if gcloud storage cat "$gcs/logs/REASON" >/dev/null 2>&1; then  # idempotent: a finished run is skipped
+  echo "[$run] already finished: $(gcloud storage cat "$gcs/logs/REASON")"; exit 0
+fi
 for attempt in $(seq 1 "${MAX_ATTEMPTS:-6}"); do
   echo "[$run] attempt $attempt at $(date -u +%H:%M)"
   if [ "$attempt" -gt 1 ] || gcloud storage ls "$gcs/logs/" >/dev/null 2>&1; then
