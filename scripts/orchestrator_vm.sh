@@ -49,13 +49,14 @@ if [ "${1:-}" = "--vm" ]; then  # ---- runs on the VM (startup script) ----
       sleep 600
       busy=0
       for z in $ZONES; do
-        while read -r name state accel; do
+        while read -r name state accel spot; do
           [ "$state" = READY ] || continue
           busy=1; fam=${accel%-*}; chips=${accel##*-}
-          rate=$([ "$fam" = v6e ] && echo 0.66 || echo 0.52)   # conservative spot USD/chip-h
+          if [ "$spot" = True ]; then rate=$([ "$fam" = v6e ] && echo 0.66 || echo 0.52)  # spot, conservative USD/chip-h
+          else rate=$([ "$fam" = v6e ] && echo 2.70 || echo 1.20); fi                          # on-demand
           spent=$(awk "BEGIN{print $spent + $rate * $chips / 6}")  # 10 minutes
         done < <(gcloud compute tpus tpu-vm list --zone=$z --project="$PROJECT" --filter="labels.kwtfs=1" \
-                   --format='value(name,state,acceleratorType)' 2>/dev/null)
+                   --format='value(name,state,acceleratorType,schedulingConfig.spot)' 2>/dev/null)
       done
       [ $busy = 1 ] && last_busy=$(date +%s)
       fails=$(cat /opt/kwtfs-orch/orch_logs/*.log 2>/dev/null | grep -cE "gave up after|launcher refused")

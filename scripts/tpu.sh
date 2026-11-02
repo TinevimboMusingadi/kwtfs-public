@@ -21,6 +21,7 @@
 #   RATE            USD/hour for the whole slice, for the printed cost cap (default 0.50)
 #   MODULE          python module to run (default kwtfs.train.grpo)
 #   INPUT           space-separated local files / gs:// URIs staged to the VM's /opt/kwtfs/in/
+#   SPOT=0          on-demand instead of spot (never preempted; ~4.6x the price for v6e)
 #   NO_HEARTBEAT=1  disable the heartbeat kill switch
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -71,7 +72,7 @@ launch)
   # provisioning; then adopt the VM and wait for its gate below instead of leaving
   # it to boot without a heartbeat. A create with no VM behind it still fails.
   gcloud compute tpus tpu-vm create "$vm" --project="$PROJECT" --zone="$ZONE" \
-    --accelerator-type="$TYPE" --version="$VERSION" --spot --labels=kwtfs=1 \
+    --accelerator-type="$TYPE" --version="$VERSION" $([ "${SPOT:-1}" = 1 ] && echo --spot) --labels=kwtfs=1 \
     --scopes=https://www.googleapis.com/auth/cloud-platform \
     --metadata="kwtfs-name=$vm,kwtfs-zone=$ZONE,kwtfs-project=$PROJECT,kwtfs-deadline=$deadline,kwtfs-gcs=$gcs,kwtfs-heartbeat=$heartbeat,kwtfs-args=$args,kwtfs-module=${MODULE:-kwtfs.train.grpo}" \
     --metadata-from-file=startup-script=scripts/vm_startup.sh \
