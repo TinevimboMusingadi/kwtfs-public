@@ -23,7 +23,10 @@ n=0
 while IFS= read -r line || [ -n "$line" ]; do
   case "$line" in ''|'#'*) continue ;; esac
   if [ "${line%% *}" = WAIT ]; then
-    echo "$(date -u +%FT%TZ) barrier: waiting for running jobs"; wait $(jobs -rp | grep -v "^$syncer$") 2>/dev/null; continue
+    echo "$(date -u +%FT%TZ) barrier: waiting for running jobs"
+    # Never call a bare `wait`: with no job ids it would also wait for the syncer, forever.
+    while [ -n "$(jobs -rp | grep -v "^$syncer$")" ]; do sleep 30; done
+    continue
   fi
   while [ "$(jobs -rp | grep -vc "^$syncer$")" -ge "$conc" ]; do sleep 30; done
   n=$((n + 1))
@@ -31,6 +34,6 @@ while IFS= read -r line || [ -n "$line" ]; do
   bash -c "$line" > "orch_logs/job_$(printf %03d $n).log" 2>&1 &
   sleep 20
 done < "$queue"
-wait $(jobs -rp | grep -v "^$syncer$") 2>/dev/null
+while [ -n "$(jobs -rp | grep -v "^$syncer$")" ]; do sleep 30; done
 echo "$(date -u +%FT%TZ) queue finished"
 kill $syncer 2>/dev/null; sync
