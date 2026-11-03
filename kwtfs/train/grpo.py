@@ -328,7 +328,13 @@ def main() -> None:
     return
   engine = pipe.create_rl_engine(tokenizer)
   actor = engine.actor_trainer.model
-  if args.init_lora:
+  # The trainer restores the latest checkpoint when it is built (inside create_rl_engine), so
+  # --init-lora must only seed a fresh run: loading it after a restore would silently reset a
+  # resumed run to the SFT weights.
+  restored = engine.actor_trainer._train_steps  # pylint: disable=protected-access
+  if restored:
+    _log(f"resumed from checkpoint at step {restored}; not loading --init-lora")
+  elif args.init_lora:
     _log(f"init actor from {args.init_lora}: {load_lora(actor, args.init_lora)} tensors")
 
   _log("GRPO training")
