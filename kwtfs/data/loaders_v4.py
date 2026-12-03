@@ -326,10 +326,54 @@ def folio(split="train"):
   return out
 
 
+# -- science and quantitative sense (data plan 4.2) -----------------------------------
+
+def sciq(split="train"):
+  """Question only: the support paragraph is left out (it usually states the answer)."""
+  s = register.SOURCES["sciq"]
+  rel = s.train_files[0] if split == "train" else s.eval_files[0]
+  out = []
+  for idx, r in enumerate(_read("sciq", rel).itertuples()):
+    opts = [str(x).strip() for x in (r.correct_answer, r.distractor1, r.distractor2,
+                                     r.distractor3)]
+    out.append(_mk("sciq", idx, "knowledge", "recall", "sciq", str(r.question), opts,
+                   opts[0], "text", split))
+  return out
+
+
+def numglue(split="train"):
+  s = register.SOURCES["numglue"]
+  files = s.train_files if split == "train" else [f for f in s.eval_files if "test" in f]
+  out = []
+  for rel in files:
+    t = int(rel.split("/")[1].split("_")[1])
+    for idx, r in enumerate(_read("numglue", rel).itertuples()):
+      q = re.sub(r"\s+", " ", str(r.question)).strip()
+      if t == 3:
+        opts = [str(r.option1).strip(), str(r.option2).strip()]
+        m = re.match(r"Option (\d)", str(r.answer))
+        if not m or not all(opts):
+          continue
+        out.append(_mk("numglue", f"t{t}-{idx}", "compare", "qualitative-relations",
+                       f"numglue-type{t}", q.rstrip("?").rstrip() + "?", opts,
+                       opts[int(m.group(1)) - 1], "text", split, {"type": t},
+                       upstream_id=f"{r.id}"))
+      else:
+        try:
+          gold = _num(r.answer)
+        except ValueError:
+          continue
+        out.append(_mk("numglue", f"t{t}-{idx}", "wordproblem", "arithmetic",
+                       f"numglue-type{t}", q, [], gold, "number", split, {"type": t},
+                       upstream_id=f"{r.id}"))
+  return out
+
+
 TRAIN_LOADERS = {
     "svamp": svamp, "mawps": mawps, "math": math, "strategyqa": strategyqa, "boolq": boolq,
     "piqa": piqa, "siqa": siqa, "winogrande": winogrande, "hellaswag": hellaswag,
     "quartz": quartz, "logiqa": logiqa, "proofwriter": proofwriter, "folio": folio,
+    "sciq": sciq, "numglue": numglue,
 }
 
 
@@ -376,7 +420,7 @@ def _eval_rows(name):
 
 EVAL_SOURCES = ("gsm8k", "aqua_rat", "arc", "openbookqa", "commonsenseqa", "svamp", "mawps",
                 "math", "strategyqa", "boolq", "piqa", "siqa", "winogrande", "hellaswag",
-                "quartz", "logiqa", "proofwriter", "folio", "mmlu_pro", "bbh")
+                "quartz", "logiqa", "proofwriter", "folio", "sciq", "numglue", "mmlu_pro", "bbh")
 
 
 def dedup_text(it: Item) -> str:

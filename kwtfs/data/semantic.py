@@ -1,7 +1,9 @@
 """Semantic (paraphrase) dedup on sentence embeddings.
 
 MinHash catches copies that share wording; this pass catches the same problem
-reworded. Embeddings come from sentence-transformers/all-MiniLM-L6-v2 (Apache-2.0),
+reworded. Following the data plan (B6), a pair whose cosine is at or above
+THRESHOLD is a duplicate when the review rule agrees: same gold, same numbers,
+and the same option set. Embeddings come from sentence-transformers/all-MiniLM-L6-v2 (Apache-2.0),
 run with onnxruntime on CPU (no torch needed): mean-pooled, L2-normalised.
 
 Templated text is exempt (our generators, the v3 procedural genres, bev states
@@ -11,17 +13,19 @@ the numbers, names or facts that decide the answer, which embeddings blur.
 
 from __future__ import annotations
 
+import hashlib
 import os
 import pathlib
+import re
 
 import numpy as np
 
 MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 MODEL_REV = "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
 EXEMPT_PREFIXES = ("gen-", "proc-", "bev-decision", "proofwriter")
-POOL_THRESHOLD = 0.95  # within the pool: cosine >= this and the same gold
-EVAL_THRESHOLD = 0.93  # pool vs eval: cosine >= this and the same gold ...
-EVAL_ANY_GOLD = 0.97  # ... or cosine >= this whatever the gold (reworded and renumbered)
+THRESHOLD = 0.90  # cosine at or above which a pair is reviewed by the rule; set on the
+# 200-pair calibration sample (docs/data/semantic_calibration.json)
+PAIR_FLOOR = 0.85  # pairs above this are kept for calibration
 MAX_TOKENS = 256
 
 
@@ -81,33 +85,91 @@ def nearest(a: np.ndarray, b: np.ndarray, same: bool = False, block: int = 2048)
   return best, arg
 
 
-def paraphrase_drops(pool, reference, embed, gold=lambda it: str(it.gold).strip().lower(),
-                     text=lambda it: it.question, pool_threshold: float = POOL_THRESHOLD,
-                     eval_threshold: float = EVAL_THRESHOLD, cache: pathlib.Path | None = None):
-  """Returns ({pool id: (other id, cosine, kind)}, stats). kind is "eval" or "pool".
+_NUM = re.compile(r"\d+(?:[.,]\d+)*")
 
-  The pool is assumed ordered by priority: an item is dropped for a match with
-  an earlier pool item only (so v3 items, listed first, are kept)."""
+
+def numbers(text: str) -> list[str]:
+  return sorted(n.replace(",", "") for n in _NUM.findall(text))
+
+
+def duplicate_rule(a, b, text) -> bool:
+  """The data plan's review rule (B6): a pair above the cosine threshold is a
+  duplicate when it has the same gold and the same numbers (and, for option
+  items, the same option set)."""
+  same_gold = str(a.gold).strip().lower() == str(b.gold).strip().lower()
+  same_opts = sorted(o.strip().lower() for o in a.options) == sorted(
+      o.strip().lower() for o in b.options) if (a.options and b.options) else True
+  return same_gold and same_opts and numbers(text(a)) == numbers(text(b))
+
+
+class CachedEmbedder:
+  """Wraps an embedder with an on-disk cache keyed by the sha1 of the text."""
+
+  def __init__(self, embed, path: pathlib.Path):
+    self.embed, self.path = embed, pathlib.Path(path)
+    self.cache = {}
+    if self.path.exists():
+      z = np.load(self.path)
+      self.cache = dict(zip(z["keys"].tolist(), z["vecs"]))
+
+  def __call__(self, texts):
+    keys = [hashlib.sha1(t.encode()).hexdigest() for t in texts]
+    todo = sorted({k: t for k, t in zip(keys, texts) if k not in self.cache}.items())
+    if todo:
+      vecs = self.embed([t for _, t in todo])
+      self.cache.update({k: v for (k, _), v in zip(todo, vecs)})
+      self.path.parent.mkdir(parents=True, exist_ok=True)
+      np.savez(self.path, keys=np.array(list(self.cache)), vecs=np.stack(list(self.cache.values())))
+    return np.stack([self.cache[k] for k in keys]) if keys else np.zeros((0, 384), np.float32)
+
+
+def paraphrase_drops(pool, reference, embed, text=lambda it: it.question,
+                     threshold: float = THRESHOLD, rule=duplicate_rule,
+                     pair_floor: float = PAIR_FLOOR):
+  """Returns (drops, pairs, stats).
+
+  drops: {pool id: (other id, cosine, kind)}, kind "eval" or "pool", for pairs
+  with cosine >= threshold that the rule calls duplicates. pairs: every
+  nearest-neighbour pair with cosine >= pair_floor (for calibration), as dicts.
+  The pool is ordered by priority; an item is compared with earlier pool items
+  only, so v3 items, listed first, are kept."""
   cand = [it for it in pool if not exempt(it.source)]
   ref = [it for it in reference if not exempt(it.source.replace("eval:", ""))]
   ea = embed([text(it) for it in cand])
   eb = embed([text(it) for it in ref]) if ref else np.zeros((0, ea.shape[1]), np.float32)
-  drops = {}
-  if len(ref):
-    best, arg = nearest(ea, eb)
+  drops, pairs = {}, []
+  for kind, others, (best, arg) in (("eval", ref, nearest(ea, eb) if len(ref) else None),
+                                    ("pool", cand, nearest(ea, ea, same=True))):
+    if best is None:
+      continue
     for i, it in enumerate(cand):
-      same = gold(ref[arg[i]]) == gold(it)
-      if best[i] >= EVAL_ANY_GOLD or (same and best[i] >= eval_threshold):
-        drops[it.id] = (ref[arg[i]].id, float(best[i]), "eval")
-  best, arg = nearest(ea, ea, same=True)
-  for i, it in enumerate(cand):
-    j = arg[i]
-    if it.id in drops or j < 0 or best[i] < pool_threshold:
-      continue
-    if cand[j].id in drops:  # its match was itself dropped; keep this one
-      continue
-    if gold(cand[j]) == gold(it):
-      drops[it.id] = (cand[j].id, float(best[i]), "pool")
-  if cache is not None:
-    np.save(cache, ea)
-  return drops, {"embedded_pool": len(cand), "embedded_eval": len(ref)}
+      j = arg[i]
+      if j < 0 or best[i] < pair_floor:
+        continue
+      other = others[j]
+      dup = rule(it, other, text)
+      pairs.append({"kind": kind, "a": it.id, "b": other.id, "cosine": round(float(best[i]), 4),
+                    "rule_duplicate": dup})
+      if (best[i] >= threshold and dup and it.id not in drops
+          and not (kind == "pool" and other.id in drops)):
+        drops[it.id] = (other.id, float(best[i]), kind)
+  return drops, pairs, {"embedded_pool": len(cand), "embedded_eval": len(ref)}
+
+
+def calibration_sample(pairs, n: int = 200, seed: int = 0,
+                       bands=((0.85, 0.90), (0.90, 0.93), (0.93, 0.95), (0.95, 0.97),
+                              (0.97, 1.01))):
+  """n pairs spread evenly over cosine bands, and the rule-positive share per band."""
+  import random  # pylint: disable=g-import-not-at-top
+  rng = random.Random(seed)
+  per = n // len(bands)
+  sample, table = [], []
+  for lo, hi in bands:
+    inband = [p for p in pairs if lo <= p["cosine"] < hi]
+    pick = rng.sample(inband, min(per, len(inband)))
+    sample += [{**p, "band": f"{lo:.2f}-{min(hi, 1.0):.2f}"} for p in pick]
+    table.append({"band": f"{lo:.2f}-{min(hi, 1.0):.2f}", "pairs_in_band": len(inband),
+                  "sampled": len(pick),
+                  "rule_duplicate_share": round(sum(p["rule_duplicate"] for p in pick)
+                                                / max(1, len(pick)), 3)})
+  return sample, table

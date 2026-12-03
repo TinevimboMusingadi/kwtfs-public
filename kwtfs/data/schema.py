@@ -17,13 +17,14 @@ GENRES_V4 = ("commonsense", "reading", "logic", "multihop", "math",
              "date", "count", "sort", "units")
 GENRES = GENRES_V3 + GENRES_V4
 ANSWER_TYPES = ("letter", "number", "text")
-# v4: "test_v4" is cut from the new sources; "ood_v4" is whole held-out sources/skills.
-SPLITS = ("pool", "sft", "rl", "val", "test", "ood", "ood_hard", "test_v4", "ood_v4")
+# v4: "test_v4" / "val_v4" are cut from the new pool; "ood_v4" is whole held-out
+# sources and generators.
+SPLITS = ("pool", "sft", "rl", "val", "test", "ood", "ood_hard", "test_v4", "val_v4", "ood_v4")
 # v4 skill tags: what a person would need to do to answer.
 SKILLS = ("decision", "recall", "commonsense", "lookup", "arithmetic", "multi-step-arithmetic",
           "algebra", "competition-math", "comparison", "multi-hop", "deduction",
           "rule-application", "date-arithmetic", "counting", "sorting", "unit-conversion",
-          "constraint-solving", "qualitative-relations", "coreference")
+          "constraint-solving", "qualitative-relations", "coreference", "object-tracking")
 SOURCE_SPLITS = ("train", "validation", "test", "generated", "")
 MAX_OPTIONS = 6  # option letters A-F are single Qwen tokens (kwtfs.format.LETTERS)
 

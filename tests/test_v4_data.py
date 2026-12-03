@@ -57,10 +57,10 @@ def test_register_is_complete():
           "bev-decision", "gsm8k", "aqua_rat", "arc", "openbookqa", "commonsenseqa")
     if s.role == "eval":
       assert not s.train_files and s.eval_files
-  # non-commercial or no-train-split sources are not trained on
+  # a non-commercial source may be trained on for research, but never ships text
   for s in register.SOURCES.values():
-    if "nc" in s.licence or "non-commercial" in s.card_terms:
-      assert s.role != "train", s.name
+    if "-nc" in s.licence or "non-commercial" in s.card_terms:
+      assert s.role != "train" or s.redistribution == "ids-only", s.name
 
 
 def test_content_hash_is_order_free():
@@ -114,23 +114,55 @@ def test_semantic_nearest_only_looks_back():
 
 
 def test_paraphrase_drops_with_fake_embedder():
-  vecs = {"a": [1, 0, 0], "a2": [0.99, 0.14, 0], "b": [0, 1, 0], "e": [0, 0, 1],
-          "e2": [0, 0.1, 0.995], "g": [1, 0, 0]}
+  vecs = {"aa 3": [1, 0, 0], "ab 3": [0.99, 0.14, 0], "b": [0, 1, 0], "ee 5": [0, 0, 1],
+          "ef 5": [0, 0.1, 0.995], "eg 6": [0, 0.12, 0.99], "g": [1, 0, 0]}
   def emb(texts):
     out = np.array([vecs[t] for t in texts], dtype=np.float32)
     return out / np.linalg.norm(out, axis=1, keepdims=True)
-  pool = [_item(id="a", question="a"), _item(id="a2", question="a2"),
-          _item(id="b", question="b"), _item(id="e2", question="e2"),
+  pool = [_item(id="a", question="aa 3"), _item(id="a2", question="ab 3"),
+          _item(id="b", question="b"), _item(id="e2", question="ef 5"),
+          _item(id="e3", question="eg 6"),  # close to the eval item, other numbers
           _item(id="g", question="g", source="gen-count")]  # exempt
-  ref = [_item(id="E", question="e", source="eval:svamp")]
-  drops, stats = semantic.paraphrase_drops(pool, ref, emb)
+  ref = [_item(id="E", question="ee 5", source="eval:svamp")]
+  drops, pairs, stats = semantic.paraphrase_drops(pool, ref, emb, threshold=0.9)
   assert drops["a2"][2] == "pool" and drops["e2"][2] == "eval"
-  assert "a" not in drops and "b" not in drops and "g" not in drops
-  assert stats["embedded_pool"] == 4
-  # different gold: a paraphrase with another answer is kept inside the pool
-  pool[1].gold = "8"
-  drops, _ = semantic.paraphrase_drops(pool, ref, emb)
+  assert not {"a", "b", "g", "e3"} & set(drops)  # e3: rule says no (different numbers)
+  assert stats["embedded_pool"] == 5
+  assert any(p["a"] == "e3" and not p["rule_duplicate"] for p in pairs)
+  pool[1].gold = "8"  # a paraphrase with another answer is not a duplicate
+  drops, _, _ = semantic.paraphrase_drops(pool, ref, emb, threshold=0.9)
   assert "a2" not in drops
+
+
+def test_duplicate_rule():
+  t = lambda it: it.question  # noqa: E731
+  a = _item(question="Ann has 3 apples and buys 4.")
+  assert semantic.duplicate_rule(a, _item(question="Ann buys 4 after having 3 apples."), t)
+  assert not semantic.duplicate_rule(a, _item(question="Ann has 3 apples and buys 5."), t)
+  assert not semantic.duplicate_rule(a, _item(question=a.question, gold="8"), t)
+  o1 = _item(options=["x", "y"], gold="x", answer_type="text")
+  o2 = _item(options=["x", "z"], gold="x", answer_type="text")
+  assert not semantic.duplicate_rule(o1, o2, t)
+
+
+def test_cached_embedder_reuses_vectors(tmp_path_factory):
+  calls = []
+  def emb(texts):
+    calls.append(list(texts))
+    return np.ones((len(texts), 384), dtype=np.float32)
+  path = tmp_path_factory.mktemp("c") / "cache.npz"
+  ce = semantic.CachedEmbedder(emb, path)
+  ce(["a", "b"])
+  ce2 = semantic.CachedEmbedder(emb, path)
+  ce2(["b", "c"])
+  assert calls == [["a", "b"], ["c"]]
+
+
+def test_calibration_sample_spreads_over_bands():
+  pairs = [{"cosine": c, "rule_duplicate": c > 0.95} for c in np.linspace(0.85, 1.0, 1000)]
+  sample, table = semantic.calibration_sample(pairs, n=200)
+  assert len(sample) == 200 and all(t["sampled"] == 40 for t in table)
+  assert table[0]["rule_duplicate_share"] == 0 and table[-1]["rule_duplicate_share"] == 1
 
 
 # -- sampling and splits --------------------------------------------------------------
@@ -153,12 +185,14 @@ def test_assign_splits_holds_out_whole_sources_and_skill():
            + [_item(id=f"g{i}", source="gen-logicgrid") for i in range(10)]
            + [_item(id=f"v{i}", source="svamp") for i in range(50)]
            + [_item(id=f"o{i}", source="gsm8k", meta={"v3_split": "sft"}) for i in range(5)])
+  items += [_item(id=f"t{i}", source="gen-tracking") for i in range(10)]
   build_v4.assign_splits(items)
   split = {it.id: it.split for it in items}
   assert all(split[f"s{i}"] == "ood_v4" for i in range(10))
-  assert all(split[f"g{i}"] == "ood_v4" for i in range(10))
+  assert all(split[f"g{i}"] == "ood_v4" and split[f"t{i}"] == "ood_v4" for i in range(10))
   assert all(split[f"o{i}"] == "pool" for i in range(5))
-  assert collections.Counter(split[f"v{i}"] for i in range(50)) == {"test_v4": 10, "pool": 40}
+  assert collections.Counter(split[f"v{i}"] for i in range(50)) == {
+      "test_v4": 10, "val_v4": 5, "pool": 35}
 
 
 # -- loaders on real data (skipped without the raw downloads) ---------------------------
@@ -211,3 +245,10 @@ def test_contamination_catches_open_copy_of_multiple_choice_eval():
   pool = [_item(id="open", question=stem, gold="8192")]
   assert "open" not in dedup.contaminated(pool, ref, key=loaders_v4.dedup_text)  # options dilute
   assert "open" in dedup.contaminated_mixed(pool, ref, key=loaders_v4.dedup_text)
+
+
+def test_v3_json_keeps_the_v3_row_format():
+  it = _item(meta={"k": 1})
+  d = json.loads(build_v4.v3_json(it))
+  assert list(d) == list(build_v4.V3_FIELDS) + ["hash"]
+  assert d["hash"] == it.provenance_hash

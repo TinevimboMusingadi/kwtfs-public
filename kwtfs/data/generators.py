@@ -3,7 +3,7 @@
     from kwtfs.data import generators
     items = generators.all_generators(n_per_cell=40)
 
-Six families, each with knobs chosen so that the easy end is settled by a
+Nine families, each with knobs chosen so that the easy end is settled by a
 one-step decision or an instant answer and the hard end needs reasoning, with
 the switching boundary somewhere in between (and at a different place for
 each model size):
@@ -16,6 +16,9 @@ each model size):
 | unit conversion | gen-units | chained conversions, decimals, compare gap |
 | multi-step comparison | gen-multicompare | expression steps, gap between the sides |
 | logic grids | gen-logicgrid | people, attributes, clue mix |
+| object tracking | gen-tracking | swaps (1-7), people |
+| compare, extended from v3 | gen-compare | digits 2-9, gap, framing ("at least", "not more than") |
+| arith, extended from v3 | gen-arith | digits 1-5, steps 1-5, options shown or not |
 
 Balance rules, all checked in tests/test_generators.py:
 - yes/no gold alternates by index, so it is 50/50 in every cell;
@@ -645,9 +648,147 @@ def _clue_text(c) -> str:
   raise ValueError(t)
 
 
+# -- object tracking ------------------------------------------------------------------
+
+_OBJECTS = ("ball", "key", "book", "hat", "coin", "map")
+
+
+def tracking(n_per_cell: int = 40) -> list[Item]:
+  """People swap objects in a chain; who holds a given object at the end?
+
+  Knob: swaps (1, 2, 3, 5, 7) among 3-5 people. One or two swaps can be read off
+  at a glance; five or more need the swaps applied in order.
+  """
+  items = []
+  for swaps in (1, 2, 3, 5, 7):
+    for i in range(n_per_cell):
+      rng = _rng("track", swaps, i)
+      n = 3 if swaps <= 2 else rng.choice([3, 4, 5])
+      people = rng.sample(_NAMES, n)
+      objects = rng.sample(_OBJECTS, n)
+      holds = dict(zip(people, objects))
+      lines = [f"{p} has the {o}." for p, o in holds.items()]
+      steps = []
+      for _ in range(swaps):
+        a, b = rng.sample(people, 2)
+        while steps and sorted([a, b]) == sorted(steps[-1]):  # no immediate undo
+          a, b = rng.sample(people, 2)
+        holds[a], holds[b] = holds[b], holds[a]
+        steps.append([a, b])
+        lines.append(f"Then {a} and {b} swap what they hold.")
+      ask_obj = rng.choice(objects)
+      gold = next(p for p, o in holds.items() if o == ask_obj)
+      q = " ".join(lines) + f" Who has the {ask_obj} now?"
+      items.append(_item("gen-tracking", "logic", "object-tracking", "swaps", i, q,
+                         _shuffle(people, gold, ("track", swaps, i)), gold, "text",
+                         {"swaps": swaps, "people": n},
+                         {"start": dict(zip(people, objects)), "swaps": steps,
+                          "object": ask_obj}))
+  return items
+
+
+# -- compare, extended from v3 -------------------------------------------------------
+
+_FRAMES = {  # framing -> (question template, truth function)
+    "more": ("Is {a} more than {b}?", lambda a, b: a > b),
+    "at_least": ("Is {a} at least {b}?", lambda a, b: a >= b),
+    "not_more": ("Is {a} not more than {b}?", lambda a, b: a <= b),
+    "less": ("Is {a} less than {b}?", lambda a, b: a < b),
+}
+
+
+def compare_ext(n_per_cell: int = 40) -> list[Item]:
+  """v3 compare with digits 2-9, gaps from 1 to large, and negated framings.
+
+  Knobs: digits, gap (tiny 1-3, small, large), framing. Equal pairs are included
+  for "at least" / "not more than", where they test reading the comparison.
+  """
+  items = []
+  for digits in (2, 4, 6, 8, 9):
+    for gap in ("tiny", "small", "large"):
+      for frame in _FRAMES:
+        for i in range(n_per_cell):
+          rng = _rng("cmpx", digits, gap, frame, i)
+          a = rng.randint(10 ** (digits - 1), 10 ** digits - 1)
+          if gap == "tiny":
+            d = rng.randint(0 if frame in ("at_least", "not_more") else 1, 3)
+          elif gap == "small":
+            d = rng.randint(4, max(5, 10 ** max(1, digits - 2)))
+          else:
+            d = rng.randint(max(5, a // 3), max(6, a - 1))
+          want = i % 2 == 0  # balance yes/no
+          tmpl, truth = _FRAMES[frame]
+          b = a - d if rng.random() < 0.5 else a + d
+          if b <= 0:
+            b = a + d
+          if truth(a, b) != want:
+            a, b = b, a
+          if truth(a, b) != want:  # equal pair under a strict framing
+            continue
+          gold = "yes" if want else "no"
+          q = tmpl.format(a=f"{a:,}", b=f"{b:,}")
+          items.append(_item("gen-compare", "compare", "comparison", frame, i, q,
+                             _yesno(gold, ("cmpx", digits, gap, frame, i)), gold, "text",
+                             {"digits": digits, "gap": gap, "frame": frame},
+                             {"a": a, "b": b}))
+  return items
+
+
+# -- arith, extended from v3 -----------------------------------------------------------
+
+def arith_ext(n_per_cell: int = 40) -> list[Item]:
+  """Inventory problems with 1-5 steps; options shown for half.
+
+  Knobs: digits (1-5) of the starting stock and steps (1-5). Each step is one of
+  receive, sell, pack into boxes, or split equally, applied in order.
+  """
+  items = []
+  for digits in (1, 2, 3, 4, 5):
+    for steps in (1, 2, 3, 4, 5):
+      for i in range(n_per_cell):
+        rng = _rng("arithx", digits, steps, i)
+        x = rng.randint(max(12, 10 ** (digits - 1)), max(40, 10 ** digits - 1))
+        text = [f"A warehouse starts with {x} parts."]
+        ops = []
+        for _ in range(steps):
+          op = rng.choice(["receive", "sell", "double", "split"])
+          if op == "receive":
+            k = rng.randint(2, max(9, x // 3))
+            x += k
+            text.append(f"It receives {k} more {'part' if k == 1 else 'parts'}.")
+          elif op == "sell" and x > 2:
+            k = rng.randint(1, x - 1)
+            x -= k
+            text.append(f"It sends out {k} {'part' if k == 1 else 'parts'}.")
+          elif op == "double" and x < 10 ** 6:
+            x *= 2
+            text.append("Then the stock doubles.")
+          else:
+            divs = [d for d in (2, 3, 4, 5) if x % d == 0]
+            if not divs:
+              k = rng.randint(2, 9)
+              x += k
+              text.append(f"It receives {k} more parts.")
+              op = "receive"
+            else:
+              d = rng.choice(divs)
+              x //= d
+              text.append(f"It splits the parts equally among {d} stores and keeps one share.")
+          ops.append(op)
+        text.append("How many parts does the warehouse have now?")
+        shown = i % 2 == 0
+        opts = _num_options(rng, x, ("arithx", digits, steps, i)) if shown else []
+        items.append(_item("gen-arith", "arith", "multi-step-arithmetic" if steps > 1 else
+                           "arithmetic", f"arith-{steps}step", i, " ".join(text), opts, x,
+                           "number", {"digits": digits, "steps": steps, "options_shown": shown},
+                           {"ops": ops}))
+  return items
+
+
 GENERATORS = {
     "gen-date": dates, "gen-count": counting, "gen-sort": sorting, "gen-units": units,
     "gen-multicompare": multicompare, "gen-logicgrid": logic_grids,
+    "gen-tracking": tracking, "gen-compare": compare_ext, "gen-arith": arith_ext,
 }
 
 

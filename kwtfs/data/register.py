@@ -164,6 +164,23 @@ SOURCES: dict[str, Source] = {s.name: s for s in [
            stresses="jev vs cot",
            reason="qualitative relations (more X means more Y), two options; a "
                   "comparison genre that is not 99% jev"),
+    Source("sciq", "allenai/sciq", "train", "default", "2c94ad3e1a", "cc-by-nc-3.0",
+           "CC-BY-NC-3.0 (non-commercial; research use allowed)", "ids-only",
+           ("data/train-00000-of-00001.parquet",),
+           ("data/test-00000-of-00001.parquet", "data/validation-00000-of-00001.parquet"),
+           stresses="jev / direct",
+           reason="science questions beyond ARC (data plan 4.2); non-commercial, so ids and "
+                  "scripts only, and it must be dropped if the release needs commercial terms"),
+    Source("numglue", "tasksource/num-glue", "train", "type_1,type_3,type_4", "6620bbec2b",
+           "apache-2.0", "Apache-2.0 tag; NumGLUE pools several upstream sets", "ids-only",
+           tuple(f"data/type_{t}/train.parquet" for t in (1, 3, 4)),
+           tuple(f"data/type_{t}/{s}.parquet" for t in (1, 3, 4) for s in ("test", "validation")),
+           stresses="direct vs cot",
+           reason="short quantitative questions (data plan 4.2): type 1 commonsense "
+                  "arithmetic, type 3 quantitative comparison with options, type 4 fill in "
+                  "the blank. Types 2 and 5-8 are left out: 5-6 are long DROP passages, 7 is "
+                  "NLI, 8 repeats MAWPS/ASDiv. Ids only: the tag is Apache-2.0 but the "
+                  "upstream parts carry their own licences"),
     # -- evaluation only: never trained on ----------------------------------
     Source("mmlu_pro", "TIGER-Lab/MMLU-Pro", "eval", "default", "b189ec765a", "mit", "MIT",
            "text", (), ("data/test-00000-of-00001.parquet",), stresses="(eval)",
@@ -208,9 +225,6 @@ SOURCES: dict[str, Source] = {s.name: s for s in [
     Source("folio-yale", "yale-nlp/FOLIO", "rejected", "default", "4c1f14bf39", "mit",
            "gated (auto-accept)", "no",
            reason="gated copy; the ungated tasksource mirror holds the same v2 files"),
-    Source("sciq", "allenai/sciq", "rejected", "default", "2c94ad3e1a", "cc-by-nc-3.0",
-           "CC-BY-NC-3.0", "no", stresses="jev",
-           reason="non-commercial, and science recall is already covered by ARC and OBQA"),
     Source("ruletaker", "tasksource/ruletaker", "rejected", "default", "a3e0880bae",
            "apache-2.0", "Apache-2.0", "text", stresses="jev vs cot",
            reason="same family as ProofWriter, which supersedes it and has the depth knob"),

@@ -1,45 +1,48 @@
-"""Build the v4 candidate pool (Phase 1 of docs/v4-plan.md). CPU only, no model.
+"""Build the v4 candidate pool: stages B1-B6 of docs/v4-data-plan.md. CPU only, no model.
 
-    python -m kwtfs.data.register --fetch      # once: pinned downloads + hashes
-    python -m kwtfs.data.build_v4              # writes data/kwtfs/v4/*
+    python -m kwtfs.data.register --fetch      # B1-B2: register, pinned downloads, hashes
+    python -m kwtfs.data.build_v4              # B3-B6 and split planning: data/kwtfs/v4/*
 
-Steps, in order (each one's drops are counted per source in the report):
-1. v3: rebuild the v3 items exactly (kwtfs.data.build: seed 0, the audit
-   decisions in docs/data/audit_decisions.json, the 512-token prompt drop) and
-   the v3 hard OOD. The v3 test/val/ood/ood_hard rows are frozen: they stay out
-   of the pool and join the evaluation side of the contamination check. The v3
-   sft/rl rows enter the v4 pool unchanged (same ids).
-2. load: every accepted train source (kwtfs.data.loaders_v4), a GSM8K top-up of
-   train rows v3 did not use, and the v4 generators (kwtfs.data.generators).
-3. schema: schema.problems_v4 (v3 checks plus skill / source_split rules).
-4. long prompts: drop items whose longest profiling prompt (cot or think) is over
-   512 Qwen3 tokens, as v3 did; the token count is stored in meta.prompt_tokens so
-   the RL 448-token cut can be applied later without re-tokenising.
-5. sample: stratified to per-source quotas (with 10% headroom for later drops).
-   Every dedup step compares the question plus its sorted options
-   (loaders_v4.dedup_text), since some sources repeat a stem with new options.
-6. eval contamination (MinHash): drop pool items whose word-5-gram Jaccard with
-   any evaluation item is >= 0.8, whatever the gold. The evaluation side is the
-   public test/validation splits of every source, MMLU-Pro, BBH, and the frozen
-   v3 test/val/ood/ood_hard.
-7. pool near-duplicates (MinHash, v3 rule: Jaccard >= 0.8 and the same gold).
-8. paraphrases (embeddings, kwtfs.data.semantic): against the evaluation side
-   and inside the pool. Templated sources are exempt (see semantic.py).
-9. trim to quota, then plan splits: ood_v4 = whole held-out sources (StrategyQA,
-   FOLIO) and a whole held-out skill (constraint solving: gen-logicgrid);
-   test_v4 = a stratified slice of every other new source and generator; the
-   rest stays "pool" for Phase 3 to label and select from.
+Stages and where they happen (each one's drops are counted per source in the report):
+- v3 rebuild: the v3 items exactly as v3 built them (kwtfs.data.build, seed 0;
+  the v3 512-token drop; docs/data/audit_decisions.json) and the v3 hard OOD.
+  The v3 test, val, OOD and hard-OOD rows are frozen: written in the v3 row format
+  to v3_<split>.jsonl, kept out of the pool, and put on the evaluation side of
+  B5/B6. The v3 sft and rl rows enter the v4 pool with their v3 ids.
+- B1 register: data/kwtfs/v4/sources_v4.json (kwtfs.data.register plus row counts).
+- B3 normalise: loaders_v4 for every accepted source, a GSM8K top-up of train rows
+  v3 did not use, and the generators; schema.problems_v4 on every row; MATH is
+  limited to levels 1-3 (data plan 4.2). Output pool_raw.jsonl.
+- B4 length: render the cot profiling prompt with the Qwen3 tokenizer and drop
+  items over 448 tokens, the RL budget, so nothing is profiled that RL cannot use.
+  This applies to the v3 sft/rl rows too; the frozen v3 eval sets are untouched.
+- sample: stratified to per-source quotas, with 10% headroom for later drops.
+- B5 MinHash: drop pool items whose word-5-gram Jaccard with any evaluation item
+  is >= 0.8 (whatever the gold: stricter than the plan's same-gold rule for the
+  train/eval line), then pool near-duplicates with the v3 rule (Jaccard >= 0.8
+  and the same gold). Every comparison uses the question plus its sorted options
+  (loaders_v4.dedup_text), with a stem-only pass where one side has no options.
+  Output pool_dedup.jsonl.
+- B6 semantic: sentence embeddings; a pair at or above semantic.THRESHOLD is a
+  duplicate when the plan's rule agrees (same gold, same numbers, same options).
+  The threshold is set on a 200-pair sample over cosine bands
+  (docs/data/semantic_calibration.json).
+- trim to quota, then splits: ood_v4 = whole held-out sources (StrategyQA, FOLIO)
+  and whole held-out generators (logic grids, object tracking), fixed before any
+  profiling; test_v4 (about 1,500) and val_v4 (about 600), stratified by source and
+  skill; the rest stays "pool" for Phase 3 to label and select from.
 
-All dedup runs before any split is assigned, so no near-copy can straddle splits.
-Nothing here runs a model or assigns a mode label: meta.expected_mode is a
-planning prior from the source register and the generator knobs, used only to
-check the planned mix, never as a label.
+All dedup runs before any split is assigned. Nothing here runs a model or sets a
+mode label: meta.expected_mode is a planning prior from the register and the
+generator knobs, never a label.
 """
 
 from __future__ import annotations
 
 import argparse
 import collections
+import copy
+import dataclasses
 import hashlib
 import json
 import pathlib
@@ -52,24 +55,32 @@ from kwtfs.data import (build, dedup, generators, loaders_v4, register, schema, 
 OUT = sources.ROOT / "data" / "kwtfs" / "v4"
 DOCS = sources.ROOT / "docs" / "data"
 SEED = 0
-MAX_PROMPT_TOKENS = 512  # as v3 (kwtfs.data.build.drop_long)
-RL_PROMPT_TOKENS = 448  # the GRPO max_prompt_length; recorded, not enforced here
-TOKENIZER = ("Qwen/Qwen3-1.7B", "tokenizer.json")  # the tokenizer v3 used for the drop
+V3_PROMPT_TOKENS = 512  # v3's own drop (kwtfs.data.build.drop_long), for the v3 rebuild
+MAX_PROMPT_TOKENS = 448  # B4: the GRPO max_prompt_length, applied to the cot prompt
+TOKENIZER = ("Qwen/Qwen3-1.7B", "tokenizer.json")  # the tokenizer v3 used
+MATH_MAX_LEVEL = 3  # data plan 4.2
 
-# Items kept per new source after cleaning (before splits). None = all usable rows.
+# Items kept per source after cleaning (before splits). None = all usable rows.
 QUOTAS = {
-    "svamp": None, "mawps": None, "math": 3500, "strategyqa": None, "boolq": 2500,
+    "svamp": None, "mawps": None, "math": None, "strategyqa": None, "boolq": 2500,
     "piqa": 1500, "siqa": 1500, "winogrande": 2000, "hellaswag": 1500, "quartz": 1500,
-    "logiqa": 2000, "proofwriter": 3000, "folio": None, "gsm8k-topup": 1500,
+    "logiqa": 2000, "proofwriter": 3000, "folio": None, "sciq": 1500, "numglue": None,
+    "gsm8k-topup": 1500,
 }
-GEN_PER_CELL = 120  # ~5.9k generated items
+GEN_PER_CELL = {  # items per knob cell, sized so each family lands near 0.7-1.4k
+    "gen-date": 100, "gen-count": 120, "gen-sort": 80, "gen-units": 100,
+    "gen-multicompare": 120, "gen-logicgrid": 120, "gen-tracking": 160,
+    "gen-compare": 20, "gen-arith": 48,
+}
 HELDOUT_SOURCES = ("strategyqa", "folio")
-HELDOUT_SKILL_SOURCES = ("gen-logicgrid",)  # constraint-solving appears nowhere else
-TEST_V4_PER_SOURCE = 120
-TEST_V4_PER_GENERATOR = 100
+HELDOUT_GENERATORS = ("gen-logicgrid", "gen-tracking")  # constraint solving, object tracking
+TEST_V4 = {"source": 80, "generator": 60}  # about 1,500 in all
+VAL_V4 = {"source": 30, "generator": 25}  # about 600 in all
+V3_FIELDS = ("id", "source", "licence", "genre", "domain", "question", "options", "gold",
+             "answer_type", "difficulty", "split", "meta")
 
 
-# -- v3 reconstruction -----------------------------------------------------------
+# -- tokens ----------------------------------------------------------------------
 
 def _tokenizer():
   from huggingface_hub import hf_hub_download  # pylint: disable=g-import-not-at-top
@@ -77,21 +88,30 @@ def _tokenizer():
   return Tokenizer.from_file(hf_hub_download(*TOKENIZER, token=register._token()))  # pylint: disable=protected-access
 
 
-def prompt_tokens(items, tok) -> dict[str, int]:
+def prompt_tokens(items, tok, modes=("cot",)) -> dict[str, int]:
   from kwtfs.data import profile  # pylint: disable=g-import-not-at-top
   out = {}
-  for mode in ("cot", "think"):
+  for mode in modes:
     texts = [profile.prompt(it, mode) for it in items]
     for it, enc in zip(items, tok.encode_batch(texts)):
       out[it.id] = max(out.get(it.id, 0), len(enc.ids))
   return out
 
 
+# -- v3 --------------------------------------------------------------------------
+
+def v3_json(it) -> str:
+  """A row in the v3 format: the v3 fields in v3 order plus the provenance hash."""
+  d = dataclasses.asdict(it)
+  return json.dumps({**{k: d[k] for k in V3_FIELDS}, "hash": it.provenance_hash},
+                    ensure_ascii=False)
+
+
 def v3_items(tok):
-  """The v3 items exactly as v3 built them: build(), the long-prompt drop, the audit."""
+  """v3 exactly as v3 built it. Returns (all v3 rows, hard OOD, frozen copies, info)."""
   items, _ = build.build(seed=SEED)
-  n = prompt_tokens(items, tok)
-  long_ids = {i for i, k in n.items() if k > MAX_PROMPT_TOKENS}
+  n = prompt_tokens(items, tok, ("cot", "think"))
+  long_ids = {i for i, k in n.items() if k > V3_PROMPT_TOKENS}
   items = [it for it in items if it.id not in long_ids]
   dec = json.loads((DOCS / "audit_decisions.json").read_text(encoding="utf-8"))
   kept = []
@@ -103,13 +123,15 @@ def v3_items(tok):
       it.gold = dec["fix_gold"][it.id]["gold"]
     kept.append(it)
   hard = build.hard_ood()
+  frozen = {s: [copy.deepcopy(it) for it in kept if it.split == s] for s in ("test", "val", "ood")}
+  frozen["ood_hard"] = [copy.deepcopy(it) for it in hard]
   for it in kept + hard:
     it.meta["v3_split"] = it.split
-    it.meta["prompt_tokens"] = n.get(it.id)
-    it.source_split = "train" if not it.source.startswith("proc-") else "generated"
+    it.source_split = "generated" if it.source.startswith("proc-") else "train"
     it.skill = it.skill or _v3_skill(it)
-  return kept, hard, {"long_prompt_dropped": len(long_ids), "audit_dropped": len(dec["drop"]),
-                      "audit_fixed": len(dec["fix_gold"])}
+  return kept, hard, frozen, {"v3_long_prompt_dropped": len(long_ids),
+                              "audit_dropped": len(dec["drop"]),
+                              "audit_fixed": len(dec["fix_gold"])}
 
 
 def _v3_skill(it) -> str:
@@ -124,10 +146,7 @@ def gsm8k_topup(v3_used: set[str]) -> list[schema.Item]:
   for it in sources.gsm8k():
     if it.id in v3_used:
       continue
-    it.skill = "multi-step-arithmetic"
-    it.source_split = "train"
-    it.lang = "en"
-    it.source = "gsm8k"
+    it.skill, it.source_split, it.lang = "multi-step-arithmetic", "train", "en"
     it.meta["v4_topup"] = True
     out.append(it)
   return out
@@ -139,7 +158,7 @@ def expected_mode(it) -> str:
   """fast | boundary | cot: where we expect the item to sit, from source and knobs."""
   s, d = it.source, it.difficulty
   if s in ("piqa", "siqa", "hellaswag", "arc", "openbookqa", "commonsenseqa", "bev-decision",
-           "boolq", "proc-compare"):
+           "boolq", "proc-compare", "sciq"):
     return "fast"
   if s in ("gsm8k", "folio", "aqua_rat"):
     return "cot"
@@ -171,15 +190,24 @@ def expected_mode(it) -> str:
         "cot" if d["gap"] == "tiny" and d["steps"] >= 2 else "boundary")
   if s == "gen-logicgrid":
     return "boundary" if d["people"] == 3 and d["style"] == "direct" else "cot"
-  return "boundary"  # svamp, mawps, winogrande, quartz, logiqa, strategyqa
+  if s == "gen-tracking":
+    return "fast" if d["swaps"] <= 2 else "boundary" if d["swaps"] == 3 else "cot"
+  if s == "gen-compare":
+    if d["gap"] == "large" and d["digits"] <= 4:
+      return "fast"
+    return "cot" if d["gap"] == "tiny" and d["digits"] >= 6 else "boundary"
+  if s == "gen-arith":
+    return "fast" if d["steps"] == 1 else "boundary" if d["steps"] == 2 else "cot"
+  return "boundary"  # svamp, mawps, numglue, winogrande, quartz, logiqa, strategyqa
 
 
 # -- sampling ----------------------------------------------------------------------
 
 def _strata(it) -> tuple:
   d = it.difficulty
-  return (it.domain, d.get("level"), d.get("qdep"), d.get("steps"), d.get("span"),
-          d.get("length"), d.get("people"), d.get("hops"), d.get("gap"))
+  return (it.domain, it.skill, d.get("level"), d.get("qdep"), d.get("steps"), d.get("span"),
+          d.get("length"), d.get("people"), d.get("hops"), d.get("gap"), d.get("swaps"),
+          d.get("digits"), d.get("type"))
 
 
 def stratified(items, n, seed):
@@ -205,134 +233,132 @@ def stratified(items, n, seed):
 
 # -- the build ---------------------------------------------------------------------
 
-def run(gen_per_cell: int = GEN_PER_CELL, semantic_pass: bool = True, log=print):
+def run(gen_per_cell=None, semantic_pass: bool = True, log=print):
+  gen_per_cell = gen_per_cell or GEN_PER_CELL
   t0 = time.time()
-  report = {"seed": SEED, "steps": {}, "notes": []}
-  drops = collections.defaultdict(lambda: collections.Counter())  # step -> source -> n
+  OUT.mkdir(parents=True, exist_ok=True)
+  report = {"seed": SEED, "steps": {}, "notes": [], "spec": "docs/v4-data-plan.md B1-B6"}
+  drops = collections.defaultdict(collections.Counter)  # step -> source -> n
   examples = collections.defaultdict(list)
   tok = _tokenizer()
 
-  # 1. v3
-  v3, v3_hard, v3_info = v3_items(tok)
-  frozen = [it for it in v3 if it.split in ("test", "val", "ood")] + v3_hard
+  # v3 rebuild
+  v3, v3_hard, frozen, v3_info = v3_items(tok)
   v3_pool = [it for it in v3 if it.split in ("sft", "rl")]
   report["v3"] = {**v3_info, "rebuilt_total": len(v3), "rebuilt_ood_hard": len(v3_hard),
-                  "frozen_by_split": dict(collections.Counter(it.split for it in frozen)),
-                  "pool_from_v3": len(v3_pool),
+                  "frozen_by_split": {k: len(v) for k, v in frozen.items()},
+                  "pool_from_v3_before_b4": len(v3_pool),
                   "v3_reported_total": 12998, "matches_v3_count": len(v3) == 12998}
-  log(f"v3 rebuilt: {len(v3)} items (+{len(v3_hard)} hard OOD); frozen {len(frozen)}")
+  log(f"v3 rebuilt: {len(v3)} items (+{len(v3_hard)} hard OOD)")
 
-  # 2. load
+  # B3 normalise
   loaded: dict[str, list] = loaders_v4.load_train()
   loaded["gsm8k-topup"] = gsm8k_topup({it.id for it in v3})
-  gen = generators.all_generators(gen_per_cell)
+  for name, fn in generators.GENERATORS.items():
+    loaded[name] = fn(gen_per_cell[name])
   report["loaded"] = {k: len(v) for k, v in loaded.items()}
-  report["loaded"]["generators"] = dict(collections.Counter(it.source for it in gen))
-  log(f"loaded {sum(map(len, loaded.values()))} source rows + {len(gen)} generated")
-
-  # 3. schema
-  def check(items, name):
+  for k in list(loaded):
     ok = []
-    for it in items:
+    for it in loaded[k]:
       p = schema.problems_v4(it)
       if p:
-        drops["schema"][name] += 1
+        drops["schema"][k] += 1
         if len(examples["schema"]) < 20:
           examples["schema"].append({"id": it.id, "problems": p})
+      elif it.source == "math" and it.difficulty.get("level", 0) > MATH_MAX_LEVEL:
+        drops["math_level_4_5"][k] += 1
       else:
         ok.append(it)
-    return ok
-  loaded = {k: check(v, k) for k, v in loaded.items()}
-  gen = check(gen, "generators")
-  v3_pool = [it for it in v3_pool if not schema.problems(it)]
+    loaded[k] = ok
+  schema.write(OUT / "pool_raw.jsonl", [it for v in loaded.values() for it in v])
+  log(f"B3: {sum(map(len, loaded.values()))} usable rows")
 
-  # 4. long prompts (on everything new; v3 rows were already cut by v3's rule)
+  # B4 length (cot prompt, 448 tokens), v3 sft/rl rows included
   for k in list(loaded):
     n = prompt_tokens(loaded[k], tok)
-    keep = []
     for it in loaded[k]:
       it.meta["prompt_tokens"] = n[it.id]
-      if n[it.id] > MAX_PROMPT_TOKENS:
-        drops["long_prompt"][k] += 1
-      else:
-        keep.append(it)
-    loaded[k] = keep
-  n = prompt_tokens(gen, tok)
-  for it in gen:
+    drops["long_prompt"][k] += sum(n[it.id] > MAX_PROMPT_TOKENS for it in loaded[k])
+    loaded[k] = [it for it in loaded[k] if n[it.id] <= MAX_PROMPT_TOKENS]
+  n = prompt_tokens(v3_pool, tok)
+  for it in v3_pool:
     it.meta["prompt_tokens"] = n[it.id]
-  gen_long = [it for it in gen if n[it.id] > MAX_PROMPT_TOKENS]
-  drops["long_prompt"]["generators"] += len(gen_long)
-  gen = [it for it in gen if n[it.id] <= MAX_PROMPT_TOKENS]
+    if n[it.id] > MAX_PROMPT_TOKENS:
+      drops["long_prompt"][f"{it.source} (v3 {it.split})"] += 1
+  v3_pool = [it for it in v3_pool if n[it.id] <= MAX_PROMPT_TOKENS]
 
-  # 5. sample with headroom
+  # sample to quotas, with headroom
   sampled = {}
   for k, items in loaded.items():
     q = QUOTAS.get(k)
     sampled[k] = stratified(items, None if q is None else int(q * 1.1), (SEED, k))
-  new = [it for k in sampled for it in sampled[k]] + gen
-  pool = v3_pool + new  # priority order: v3 rows are kept over new near-copies
+  pool = v3_pool + [it for k in sampled for it in sampled[k]]  # v3 first: kept over copies
   for it in pool:
     it.meta["expected_mode"] = expected_mode(it)
   report["sampled"] = {k: len(v) for k, v in sampled.items()}
   log(f"pool candidates: {len(pool)} ({len(v3_pool)} from v3)")
 
-  # 6. eval contamination (MinHash, any gold)
+  # B5 MinHash: eval contamination, then pool near-duplicates
   evals = loaders_v4.eval_items()
-  for it in frozen:
-    evals.append(schema.Item(id=f"EVAL:v3-{it.split}:{it.id}", source=f"eval:v3-{it.split}",
-                             licence="", genre=it.genre, domain=it.domain,
-                             question=it.question, options=list(it.options), gold=it.gold,
-                             answer_type="text", split="test", source_split="test"))
+  for split, items in frozen.items():
+    for it in items:
+      evals.append(schema.Item(id=f"EVAL:v3-{split}:{it.id}", source=f"eval:v3-{split}",
+                               licence="", genre=it.genre, domain=it.domain,
+                               question=it.question, options=list(it.options), gold=it.gold,
+                               answer_type="text", split="test", source_split="test"))
   report["eval_side"] = dict(collections.Counter(e.source for e in evals))
-  t = time.time()
   key = loaders_v4.dedup_text
-  hits = dedup.contaminated_mixed(pool, evals, key=key)
-  log(f"eval contamination: {len(hits)} hits over {len(evals)} eval rows ({time.time() - t:.0f}s)")
   src = {it.id: it.source for it in pool}
+  t = time.time()
+  hits = dedup.contaminated_mixed(pool, evals, key=key)
   for pid, (eid, jac) in hits.items():
     drops["eval_minhash"][src[pid]] += 1
     if len(examples["eval_minhash"]) < 40:
       examples["eval_minhash"].append({"pool": pid, "eval": eid, "jaccard": jac})
   pool = [it for it in pool if it.id not in hits]
-
-  # 7. pool near-duplicates (v3 rule)
   kept, dropped = dedup.dedup(pool, key=key)
   for pid, kid in dropped.items():
     drops["pool_minhash"][src[pid]] += 1
     if len(examples["pool_minhash"]) < 40:
       examples["pool_minhash"].append({"dropped": pid, "kept": kid})
   pool = kept
+  schema.write(OUT / "pool_dedup.jsonl", pool)
+  log(f"B5: {len(hits)} eval hits, {len(dropped)} pool near-dups ({time.time() - t:.0f}s)")
 
-  # 8. paraphrases
+  # B6 semantic
   if semantic_pass:
     t = time.time()
-    emb = semantic.Embedder()
-    sem, stats = semantic.paraphrase_drops(pool, evals, emb, text=key)
-    report["semantic"] = {**stats, "pool_threshold": semantic.POOL_THRESHOLD,
-                          "eval_threshold": semantic.EVAL_THRESHOLD,
-                          "eval_any_gold": semantic.EVAL_ANY_GOLD,
+    emb = semantic.CachedEmbedder(semantic.Embedder(), OUT / "embeddings_cache.npz")
+    sem, pairs, stats = semantic.paraphrase_drops(pool, evals, emb, text=key)
+    sample, table = semantic.calibration_sample(pairs)
+    with open(OUT / "semantic_pairs.jsonl", "w", encoding="utf-8") as fh:
+      for p in pairs:
+        fh.write(json.dumps(p) + "\n")
+    report["semantic"] = {**stats, "threshold": semantic.THRESHOLD,
+                          "rule": "same gold, same numbers, same option set",
+                          "pair_floor": semantic.PAIR_FLOOR, "pairs": len(pairs),
                           "exempt": list(semantic.EXEMPT_PREFIXES),
-                          "seconds": round(time.time() - t)}
+                          "calibration_bands": table, "seconds": round(time.time() - t)}
+    report["semantic_calibration_sample"] = sample
     for pid, (oid, cos, kind) in sem.items():
       drops[f"semantic_{kind}"][src[pid]] += 1
       if len(examples[f"semantic_{kind}"]) < 40:
         examples[f"semantic_{kind}"].append({"dropped": pid, "match": oid, "cosine": round(cos, 3)})
     pool = [it for it in pool if it.id not in sem]
-    log(f"semantic: {len(sem)} dropped ({time.time() - t:.0f}s)")
+    log(f"B6: {len(sem)} dropped ({time.time() - t:.0f}s)")
   else:
     report["notes"].append("semantic pass skipped")
 
-  # 9. trim to quota, then splits
+  # trim to quota, then splits
   by_src = collections.defaultdict(list)
   for it in pool:
-    key = "gsm8k-topup" if it.meta.get("v4_topup") else it.source
-    by_src[key].append(it)
+    by_src["gsm8k-topup" if it.meta.get("v4_topup") else it.source].append(it)
   final = []
-  for key, items in by_src.items():
-    q = QUOTAS.get(key)
-    if key in sampled and q is not None and len(items) > q:
-      trimmed = stratified(items, q, (SEED, "trim", key))
-      drops["quota_trim"][key] += len(items) - len(trimmed)
+  for k, items in by_src.items():
+    q = QUOTAS.get(k)
+    if k in sampled and q is not None and len(items) > q:
+      trimmed = stratified(items, q, (SEED, "trim", k))
+      drops["quota_trim"][k] += len(items) - len(trimmed)
       items = trimmed
     final += items
   assign_splits(final)
@@ -345,24 +371,30 @@ def run(gen_per_cell: int = GEN_PER_CELL, semantic_pass: bool = True, log=print)
 
 
 def assign_splits(items):
-  """ood_v4 by whole source / skill; test_v4 a stratified slice; the rest 'pool'."""
+  """ood_v4 by whole source / generator; test_v4 and val_v4 stratified slices of every
+  other new source and generator; the rest (including v3 sft/rl rows) is 'pool'."""
   by = collections.defaultdict(list)
   for it in items:
     if it.meta.get("v3_split"):
-      it.split = "pool"  # v3 sft/rl rows: available to Phase 3 like any other
+      it.split = "pool"
       continue
     if it.source in HELDOUT_SOURCES:
       it.split, it.meta["ood_v4_kind"] = "ood_v4", "heldout_source"
-    elif it.source in HELDOUT_SKILL_SOURCES:
-      it.split, it.meta["ood_v4_kind"] = "ood_v4", "heldout_skill"
+    elif it.source in HELDOUT_GENERATORS:
+      it.split, it.meta["ood_v4_kind"] = "ood_v4", "heldout_generator"
     else:
       it.split = "pool"
       if not it.meta.get("v4_topup"):
         by[it.source].append(it)
-  for srcname, group in sorted(by.items()):
-    n = TEST_V4_PER_GENERATOR if srcname.startswith("gen-") else TEST_V4_PER_SOURCE
-    for it in stratified(group, min(n, len(group) // 5), (SEED, "test_v4", srcname)):
+  for name, group in sorted(by.items()):
+    kind = "generator" if name.startswith("gen-") else "source"
+    n_test = min(TEST_V4[kind], len(group) // 5)
+    picked = stratified(group, n_test, (SEED, "test_v4", name))
+    for it in picked:
       it.split = "test_v4"
+    rest = [it for it in group if it.split == "pool"]
+    for it in stratified(rest, min(VAL_V4[kind], len(group) // 10), (SEED, "val_v4", name)):
+      it.split = "val_v4"
 
 
 def summarise(items) -> dict:
@@ -376,9 +408,13 @@ def summarise(items) -> dict:
       "by_expected_mode": c(lambda it: it.meta.get("expected_mode")),
       "by_split_and_expected_mode": c(lambda it: f"{it.split}/{it.meta.get('expected_mode')}"),
       "with_options": sum(bool(it.options) for it in items),
+      "open_answer_share": round(sum(not it.options for it in items) / max(1, len(items)), 3),
       "answer_type": c(lambda it: it.answer_type),
-      "over_rl_448_tokens": sum((it.meta.get("prompt_tokens") or 0) > RL_PROMPT_TOKENS
-                                for it in items),
+      "max_prompt_tokens": max((it.meta.get("prompt_tokens") or 0) for it in items),
+      "yes_no_gold": c(lambda it: it.gold if sorted(it.options) == ["no", "yes"] else "-"),
+      "largest_source_share": round(max(collections.Counter(
+          it.source for it in items if it.split == "pool").values()) / max(1, sum(
+              it.split == "pool" for it in items)), 3),
       "by_source_and_expected_mode": c(lambda it: f"{it.source}/{it.meta.get('expected_mode')}"),
   }
 
@@ -389,22 +425,27 @@ def sha256(path: pathlib.Path) -> str:
 
 def write(final, frozen, report):
   OUT.mkdir(parents=True, exist_ok=True)
-  files = {
-      "pool.jsonl": [it for it in final if it.split == "pool"],
-      "test_v4.jsonl": [it for it in final if it.split == "test_v4"],
-      "ood_v4.jsonl": [it for it in final if it.split == "ood_v4"],
-      "v3_frozen_rebuilt.jsonl": frozen,
-  }
+  files = {f"{s}.jsonl": [it for it in final if it.split == s]
+           for s in ("pool", "test_v4", "val_v4", "ood_v4")}
   for name, items in files.items():
     schema.write(OUT / name, items)
+  for split, items in frozen.items():  # v3 row format, for a hash check against GCS
+    name = f"v3_{split}.jsonl"
+    (OUT / name).write_text("".join(v3_json(it) + "\n" for it in items), encoding="utf-8")
+    files[name] = items
   manifest = {name: sha256(OUT / name) for name in files}
   (OUT / "MANIFEST.sha256").write_text(
       "".join(f"{h}  {n}\n" for n, h in sorted(manifest.items())))
   report["files"] = {n: {"rows": len(files[n]), "sha256": manifest[n]} for n in files}
   reg_path = register.RAW / "REGISTER.json"
-  if reg_path.exists():
-    reg = json.loads(reg_path.read_text())
-    report["source_hashes"] = {k: register.content_hash(k, reg) for k in reg}
+  reg = json.loads(reg_path.read_text()) if reg_path.exists() else {}
+  report["source_hashes"] = {k: register.content_hash(k, reg) for k in reg}
+  (OUT / "sources_v4.json").write_text(json.dumps({
+      s.name: {**dataclasses.asdict(s), "content_hash": register.content_hash(s.name, reg)
+               if s.name in reg else None,
+               "rows_loaded": report["loaded"].get(s.name),
+               "rows_final": report["final"]["by_source"].get(s.name)}
+      for s in register.SOURCES.values()}, indent=1))
   (OUT / "build_report_v4.json").write_text(json.dumps(report, indent=1))
   return manifest
 
@@ -417,34 +458,39 @@ def report_markdown(r: dict) -> str:
          "Do not edit by hand.", ""]
   out += ["## v3 rebuild", "", "| field | value |", "|---|---|"]
   out += [f"| {k} | {v} |" for k, v in r["v3"].items()]
-  out += ["", "## Rows loaded per source (before any cleaning)", "", "| source | rows |", "|---|---|"]
-  for k, v in r["loaded"].items():
-    if isinstance(v, dict):
-      out += [f"| {g} | {n} |" for g, n in v.items()]
-    else:
-      out.append(f"| {k} | {v} |")
-  steps = ["schema", "long_prompt", "eval_minhash", "pool_minhash", "semantic_eval",
-           "semantic_pool", "quota_trim"]
+  out += ["", "## Rows loaded per source (B3, before any cleaning)", "", "| source | rows |",
+          "|---|---|"]
+  out += [f"| {k} | {v} |" for k, v in r["loaded"].items()]
+  steps = ["schema", "math_level_4_5", "long_prompt", "eval_minhash", "pool_minhash",
+           "semantic_eval", "semantic_pool", "quota_trim"]
   srcs = sorted({s for st in r["steps"].values() for s in st})
   out += ["", "## Drops per step and source", "",
           "| source | " + " | ".join(steps) + " |", "|---|" + "---|" * len(steps)]
   for s in srcs:
     out.append(f"| {s} | " + " | ".join(str(r["steps"].get(st, {}).get(s, 0)) for st in steps) + " |")
   out.append("| total | " + " | ".join(str(sum(r["steps"].get(st, {}).values())) for st in steps) + " |")
-  out += ["", "## Evaluation side of the contamination check", "", "| eval set | rows |", "|---|---|"]
+  out += ["", "## Evaluation side of B5 and B6", "", "| eval set | rows |", "|---|---|"]
   out += [f"| {k} | {v} |" for k, v in r["eval_side"].items()]
   if "semantic" in r:
-    out += ["", "## Semantic pass settings", "", "| field | value |", "|---|---|"]
-    out += [f"| {k} | {v} |" for k, v in r["semantic"].items()]
-  for title, key in [("Final rows by split", "by_split"), ("By source", "by_source"),
-                     ("By genre", "by_genre"), ("By skill", "by_skill"),
-                     ("By expected mode (planning prior, not a label)", "by_expected_mode"),
-                     ("By split and expected mode", "by_split_and_expected_mode"),
-                     ("By source and expected mode", "by_source_and_expected_mode")]:
+    sem = r["semantic"]
+    out += ["", "## B6 semantic pass", "", "| field | value |", "|---|---|"]
+    out += [f"| {k} | {v} |" for k, v in sem.items() if k != "calibration_bands"]
+    out += ["", "Calibration sample (rule verdicts per cosine band):", "",
+            "| band | pairs in band | sampled | rule-duplicate share |", "|---|---|---|---|"]
+    out += [f"| {b['band']} | {b['pairs_in_band']} | {b['sampled']} | {b['rule_duplicate_share']} |"
+            for b in sem["calibration_bands"]]
+  for title, k in [("Final rows by split", "by_split"), ("By source", "by_source"),
+                   ("By genre", "by_genre"), ("By skill", "by_skill"),
+                   ("By expected mode (planning prior, not a label)", "by_expected_mode"),
+                   ("By split and expected mode", "by_split_and_expected_mode"),
+                   ("Yes/no gold", "yes_no_gold"),
+                   ("By source and expected mode", "by_source_and_expected_mode")]:
     out += ["", f"## {title}", "", "| key | rows |", "|---|---|"]
-    out += [f"| {k} | {v} |" for k, v in f[key].items()]
+    out += [f"| {a} | {b} |" for a, b in f[k].items()]
   out += ["", f"Total: {f['total']}. With options (jev possible): {f['with_options']}. "
-          f"Prompts over the 448-token RL budget: {f['over_rl_448_tokens']}.", ""]
+          f"Open-answer share: {f['open_answer_share']}. Longest cot prompt: "
+          f"{f['max_prompt_tokens']} tokens. Largest source share of the pool: "
+          f"{f['largest_source_share']}.", ""]
   if "files" in r:
     out += ["## Output files", "", "| file | rows | sha256 |", "|---|---|---|"]
     out += [f"| {k} | {v['rows']} | `{v['sha256']}` |" for k, v in r["files"].items()]
@@ -453,13 +499,17 @@ def report_markdown(r: dict) -> str:
 
 def main() -> None:
   ap = argparse.ArgumentParser()
-  ap.add_argument("--gen-per-cell", type=int, default=GEN_PER_CELL)
   ap.add_argument("--no-semantic", action="store_true")
   args = ap.parse_args()
-  final, frozen, report = run(args.gen_per_cell, not args.no_semantic)
+  final, frozen, report = run(semantic_pass=not args.no_semantic)
   write(final, frozen, report)
   (DOCS / "v4_build_report.md").write_text(report_markdown(report), encoding="utf-8")
-  (DOCS / "v4_build_report.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
+  slim = {k: v for k, v in report.items() if k != "semantic_calibration_sample"}
+  (DOCS / "v4_build_report.json").write_text(json.dumps(slim, indent=1), encoding="utf-8")
+  (DOCS / "semantic_calibration.json").write_text(json.dumps({
+      "threshold": report.get("semantic", {}).get("threshold"),
+      "bands": report.get("semantic", {}).get("calibration_bands"),
+      "sample": report.get("semantic_calibration_sample", [])}, indent=1), encoding="utf-8")
   print(json.dumps(report["final"], indent=1))
   print(json.dumps(report["steps"], indent=1))
 

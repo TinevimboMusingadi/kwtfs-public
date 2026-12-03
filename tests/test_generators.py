@@ -189,3 +189,49 @@ def test_yesno_order_does_not_leak_gold(items):
   first_yes = [it.gold == "yes" for it in yn if it.options[0] == "yes"]
   first_no = [it.gold == "yes" for it in yn if it.options[0] == "no"]
   assert abs(sum(first_yes) / len(first_yes) - sum(first_no) / len(first_no)) < 0.1
+
+
+def test_tracking_gold_exact(items):
+  for it in _by(items, "gen-tracking"):
+    holds = dict(it.meta["start"])
+    for a, b in it.meta["swaps"]:
+      holds[a], holds[b] = holds[b], holds[a]
+    assert holds[it.gold] == it.meta["object"]
+    assert len(it.meta["swaps"]) == it.difficulty["swaps"]
+    assert all(sorted(x) != sorted(y) for x, y in zip(it.meta["swaps"], it.meta["swaps"][1:]))
+
+
+def test_compare_ext_gold_exact(items):
+  truth = {"more": lambda a, b: a > b, "at_least": lambda a, b: a >= b,
+           "not_more": lambda a, b: a <= b, "less": lambda a, b: a < b}
+  for it in _by(items, "gen-compare"):
+    a, b = [int(x.replace(",", "")) for x in re.findall(r"\d[\d,]*", it.question)]
+    assert (a, b) == (it.meta["a"], it.meta["b"])
+    assert it.gold == ("yes" if truth[it.difficulty["frame"]](a, b) else "no")
+    if it.difficulty["gap"] == "tiny":
+      assert abs(a - b) <= 3
+
+
+def test_arith_ext_gold_exact(items):
+  for it in _by(items, "gen-arith"):
+    x = None
+    for sent in re.split(r"(?<=[.?])\s+", it.question):
+      n = re.findall(r"\d+", sent)
+      if sent.startswith("A warehouse starts"):
+        x = int(n[0])
+      elif "receives" in sent:
+        x += int(n[0])
+      elif "sends out" in sent:
+        x -= int(n[0])
+      elif "doubles" in sent:
+        x *= 2
+      elif "splits" in sent:
+        x //= int(n[0])
+    assert int(it.gold) == x and x >= 0, it.question
+    assert len(it.meta["ops"]) == it.difficulty["steps"]
+
+
+def test_new_knobs_span(items):
+  assert {it.difficulty["swaps"] for it in _by(items, "gen-tracking")} == {1, 2, 3, 5, 7}
+  assert {it.difficulty["digits"] for it in _by(items, "gen-compare")} == {2, 4, 6, 8, 9}
+  assert {it.difficulty["steps"] for it in _by(items, "gen-arith")} == {1, 2, 3, 4, 5}
