@@ -127,6 +127,9 @@ def test_paraphrase_drops_with_fake_embedder():
   drops, pairs, stats = semantic.paraphrase_drops(pool, ref, emb, threshold=0.9)
   assert drops["a2"][2] == "pool" and drops["e2"][2] == "eval"
   assert not {"a", "b", "g", "e3"} & set(drops)  # e3: rule says no (different numbers)
+  f1, f2 = _item(id="f1", question="ab 3", source="folio"), _item(id="f2", question="aa 3", source="folio")
+  drops_f, _, _ = semantic.paraphrase_drops([f1, f2], [], emb, threshold=0.9)
+  assert not drops_f  # FOLIO is exempt inside the pool
   assert stats["embedded_pool"] == 5
   assert any(p["a"] == "e3" and not p["rule_duplicate"] for p in pairs)
   pool[1].gold = "8"  # a paraphrase with another answer is not a duplicate
@@ -140,9 +143,18 @@ def test_duplicate_rule():
   assert semantic.duplicate_rule(a, _item(question="Ann buys 4 after having 3 apples."), t)
   assert not semantic.duplicate_rule(a, _item(question="Ann has 3 apples and buys 5."), t)
   assert not semantic.duplicate_rule(a, _item(question=a.question, gold="8"), t)
-  o1 = _item(options=["x", "y"], gold="x", answer_type="text")
-  o2 = _item(options=["x", "z"], gold="x", answer_type="text")
-  assert not semantic.duplicate_rule(o1, o2, t)
+  o1 = _item(question="Which light has the shortest wavelength?", options=["x", "y"],
+             gold="x", answer_type="text")
+  o2 = _item(question="Which color of light has the shortest wavelength?", options=["x", "z"],
+             gold="x", answer_type="text")
+  assert semantic.duplicate_rule(o1, o2, t)  # other distractors: still the same question
+  p1 = _item(question="A long passage about a court.\nQuestion: Can you be tried twice?",
+             options=["yes", "no"], gold="no", answer_type="text")
+  p2 = _item(question="A long passage about a court.\nQuestion: Is a retrial allowed with new evidence?",
+             options=["yes", "no"], gold="no", answer_type="text")
+  p3 = _item(question="A long passage about a court.\nQuestion: Can a person be tried twice?",
+             options=["yes", "no"], gold="no", answer_type="text")
+  assert not semantic.duplicate_rule(p1, p2, t) and semantic.duplicate_rule(p1, p3, t)
 
 
 def test_cached_embedder_reuses_vectors(tmp_path_factory):

@@ -47,6 +47,8 @@ How to read it:
 | train | proofwriter | `tasksource/proofwriter` | default | train (+ held-out splits for the contamination check) | none | no tag; upstream AllenAI release is CC-BY-4.0 | ids-only | 2026-12-03 | `cea70afc6ed59ce4` | jev vs cot | rule-based deduction with a proof-depth knob (0-5): depth 0 is a lookup, depth 3-5 needs chaining |
 | train | folio | `tasksource/folio` | default | train (+ held-out splits for the contamination check) | cc | "cc" tag; upstream FOLIO is CC-BY-SA-4.0 | ids-only | 2026-12-03 | `438058fac0c9a0b8` | cot | expert-written first-order logic stories; hard for every size |
 | train | quartz | `allenai/quartz` | default | train (+ held-out splits for the contamination check) | cc-by-4.0 | CC-BY-4.0 | text | 2026-12-03 | `d5cc4162fab108d7` | jev vs cot | qualitative relations (more X means more Y), two options; a comparison genre that is not 99% jev |
+| train | sciq | `allenai/sciq` | default | train (+ held-out splits for the contamination check) | cc-by-nc-3.0 | CC-BY-NC-3.0 (non-commercial; research use allowed) | ids-only | 2026-12-03 | `ba12979441cbdaa9` | jev / direct | science questions beyond ARC (data plan 4.2); non-commercial, so ids and scripts only, and it must be dropped if the release needs commercial terms |
+| train | numglue | `tasksource/num-glue` | type_1, type_3, type_4 | train (+ held-out splits for the contamination check) | apache-2.0 | Apache-2.0 tag; NumGLUE pools several upstream sets | ids-only | 2026-12-03 | `bbd7787edeca519c` | direct vs cot | short quantitative questions (data plan 4.2): type 1 commonsense arithmetic, type 3 quantitative comparison with options, type 4 fill in the blank. Types 2 and 5-8 are left out: 5-6 are long DROP passages, 7 is NLI, 8 repeats MAWPS/ASDiv. Ids only: the tag is Apache-2.0 but the upstream parts carry their own licences |
 | eval | mmlu_pro | `TIGER-Lab/MMLU-Pro` | default | evaluation splits only | mit | MIT | text | 2026-12-03 | `452bfea9cfbd419e` | (eval) | no train split; evaluation only |
 | eval | bbh | `lukaemon/bbh` | 27 tasks | evaluation splits only | none | no licence on the card (BIG-bench is Apache-2.0) | ids-only | 2026-12-03 | `e0d2dd85b2e77666` | (eval) | no train split; evaluation only. Its date, counting, sorting and deduction tasks are the nearest neighbours of our new generators |
 | eval | gpqa | `Idavidrein/gpqa` | gpqa_main | evaluation splits only | cc-by-4.0 | CC-BY-4.0; gated, the card asks that examples not be revealed online | no | - | - | (eval) | gated; evaluation only, never redistributed. The read token has not been granted access, so GPQA is not yet in the contamination check |
@@ -55,7 +57,6 @@ How to read it:
 | rejected | strategyqa-wics | `wics/strategy-qa` | strategyQA | - | other | script-only | no | - | - | - | test split only; ChilleD/StrategyQA has train |
 | rejected | math-nlile | `nlile/hendrycks-MATH-benchmark` | default | - | none | no licence | no | - | - | - | untagged mirror; EleutherAI/hendrycks_math is tagged MIT |
 | rejected | folio-yale | `yale-nlp/FOLIO` | default | - | mit | gated (auto-accept) | no | - | - | - | gated copy; the ungated tasksource mirror holds the same v2 files |
-| rejected | sciq | `allenai/sciq` | default | - | cc-by-nc-3.0 | CC-BY-NC-3.0 | no | - | - | jev | non-commercial, and science recall is already covered by ARC and OBQA |
 | rejected | ruletaker | `tasksource/ruletaker` | default | - | apache-2.0 | Apache-2.0 | text | - | - | jev vs cot | same family as ProofWriter, which supersedes it and has the depth knob |
 | rejected | math_dataset | `deepmind/math_dataset` | many | - | none | no tag (Apache-2.0 upstream); loading script | no | - | - | - | script-based and untagged; our generators cover the same skills with exact, controllable difficulty |
 | rejected | bigbench | `tasksource/bigbench` | many | - | apache-2.0 | Apache-2.0 | text | - | - | - | BBH is drawn from BIG-bench; training on it would contaminate BBH |
@@ -71,6 +72,8 @@ Open licence questions (none blocks research use; all of these ship ids and scri
 - FOLIO: the tasksource mirror says "cc"; the upstream is CC-BY-SA-4.0, and the yale-nlp copy is gated. Ship ids only.
 - HellaSwag: MIT is stated in the card text but there is no Hub tag. Treated as `text`; confirm against the upstream LICENSE before a release.
 - BBH: no licence on the card (BIG-bench is Apache-2.0). Only used for the contamination check.
-- GPQA: gated, and the read token has not been granted access, so it is not yet in the contamination check. The plan already treats GPQA as evaluation only.
+- GPQA: gated, and the read token has not been granted access, so it is not yet in the contamination check.
+- SciQ: CC-BY-NC-3.0. Research use is allowed, so it is in the pool with ids only. Drop it if a release needs commercial terms.
+- NumGLUE: the `tasksource/num-glue` mirror is tagged Apache-2.0, but NumGLUE pools several upstream datasets with their own licences. Ids only until each part is checked. The plan already treats GPQA as evaluation only.
 
 Hugging Face downloads in the cloud sessions need `HF_HUB_DISABLE_XET=1`, because the Xet transfer hosts are not on the network allowlist.

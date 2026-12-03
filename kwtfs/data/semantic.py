@@ -2,8 +2,7 @@
 
 MinHash catches copies that share wording; this pass catches the same problem
 reworded. Following the data plan (B6), a pair whose cosine is at or above
-THRESHOLD is a duplicate when the review rule agrees: same gold, same numbers,
-and the same option set. Embeddings come from sentence-transformers/all-MiniLM-L6-v2 (Apache-2.0),
+THRESHOLD is a duplicate when the review rule agrees (see duplicate_rule). Embeddings come from sentence-transformers/all-MiniLM-L6-v2 (Apache-2.0),
 run with onnxruntime on CPU (no torch needed): mean-pooled, L2-normalised.
 
 Templated text is exempt (our generators, the v3 procedural genres, bev states
@@ -23,8 +22,11 @@ import numpy as np
 MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 MODEL_REV = "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
 EXEMPT_PREFIXES = ("gen-", "proc-", "bev-decision", "proofwriter")
-THRESHOLD = 0.90  # cosine at or above which a pair is reviewed by the rule; set on the
-# 200-pair calibration sample (docs/data/semantic_calibration.json)
+# Exempt inside the pool only (still checked against eval): FOLIO stories carry
+# several conclusions over one premise set by design, and FOLIO is held out whole.
+POOL_EXEMPT = ("folio",)
+THRESHOLD = 0.85  # cosine at or above which a pair is reviewed by the rule; set on the
+# 200 hand-checked pairs (docs/data/semantic_handcheck.json)
 PAIR_FLOOR = 0.85  # pairs above this are kept for calibration
 MAX_TOKENS = 256
 
@@ -92,14 +94,30 @@ def numbers(text: str) -> list[str]:
   return sorted(n.replace(",", "") for n in _NUM.findall(text))
 
 
-def duplicate_rule(a, b, text) -> bool:
-  """The data plan's review rule (B6): a pair above the cosine threshold is a
-  duplicate when it has the same gold and the same numbers (and, for option
-  items, the same option set)."""
-  same_gold = str(a.gold).strip().lower() == str(b.gold).strip().lower()
-  same_opts = sorted(o.strip().lower() for o in a.options) == sorted(
-      o.strip().lower() for o in b.options) if (a.options and b.options) else True
-  return same_gold and same_opts and numbers(text(a)) == numbers(text(b))
+def _question_line(it) -> str:
+  """The asking part of a passage item (BoolQ, QuaRTz, LogiQA, FOLIO): its last line."""
+  return it.question.strip().split("\n")[-1]
+
+
+def _words(text: str) -> set[str]:
+  return set(re.findall(r"\w+", text.lower()))
+
+
+def duplicate_rule(a, b, text=None) -> bool:
+  """The data plan's review rule (B6), refined on the 200 hand-checked pairs: a pair
+  above the cosine threshold is a duplicate when the gold is the same and the
+  numbers are the same. For passage items, the numbers and the wording are
+  compared on the question line, which must share at least 30% of its words:
+  one passage often carries several different questions. The option sets need
+  not match (the same science question appears with other distractors)."""
+  del text
+  if str(a.gold).strip().lower() != str(b.gold).strip().lower():
+    return False
+  if "\n" in a.question.strip() or "\n" in b.question.strip():
+    qa, qb = _question_line(a), _question_line(b)
+    wa, wb = _words(qa), _words(qb)
+    return numbers(qa) == numbers(qb) and len(wa & wb) / max(1, len(wa | wb)) >= 0.3
+  return numbers(a.question) == numbers(b.question)
 
 
 class CachedEmbedder:
@@ -138,7 +156,7 @@ def paraphrase_drops(pool, reference, embed, text=lambda it: it.question,
   ea = embed([text(it) for it in cand])
   eb = embed([text(it) for it in ref]) if ref else np.zeros((0, ea.shape[1]), np.float32)
   drops, pairs = {}, []
-  for kind, others, (best, arg) in (("eval", ref, nearest(ea, eb) if len(ref) else None),
+  for kind, others, (best, arg) in (("eval", ref, nearest(ea, eb) if len(ref) else (None, None)),
                                     ("pool", cand, nearest(ea, ea, same=True))):
     if best is None:
       continue
@@ -150,6 +168,11 @@ def paraphrase_drops(pool, reference, embed, text=lambda it: it.question,
       dup = rule(it, other, text)
       pairs.append({"kind": kind, "a": it.id, "b": other.id, "cosine": round(float(best[i]), 4),
                     "rule_duplicate": dup})
+      if kind == "pool" and (it.source.startswith(POOL_EXEMPT)
+                             or other.source.startswith(POOL_EXEMPT)):
+        dup = False
+        pairs[-1]["rule_duplicate"] = False
+        pairs[-1]["pool_exempt"] = True
       if (best[i] >= threshold and dup and it.id not in drops
           and not (kind == "pool" and other.id in drops)):
         drops[it.id] = (other.id, float(best[i]), kind)

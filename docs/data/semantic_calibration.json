@@ -1,0 +1,1658 @@
+{
+ "threshold": 0.85,
+ "bands": [
+  {
+   "band": "0.85-0.90",
+   "pairs_in_band": 966,
+   "sampled": 40,
+   "rule_duplicate_share": 0.075
+  },
+  {
+   "band": "0.90-0.93",
+   "pairs_in_band": 615,
+   "sampled": 40,
+   "rule_duplicate_share": 0.025
+  },
+  {
+   "band": "0.93-0.95",
+   "pairs_in_band": 468,
+   "sampled": 40,
+   "rule_duplicate_share": 0.1
+  },
+  {
+   "band": "0.95-0.97",
+   "pairs_in_band": 563,
+   "sampled": 40,
+   "rule_duplicate_share": 0.125
+  },
+  {
+   "band": "0.97-1.00",
+   "pairs_in_band": 1490,
+   "sampled": 40,
+   "rule_duplicate_share": 0.1
+  }
+ ],
+ "sample": [
+  {
+   "kind": "pool",
+   "a": "numglue-train-train-000063",
+   "b": "numglue-train-train-000008",
+   "cosine": 0.8828,
+   "rule_duplicate": false,
+   "band": "0.85-0.90"
+  },
+  {
+   "kind": "eval",
+   "a": "hellaswag-train-6551",
+   "b": "EVAL:hellaswag-test-714#714",
+   "cosine": 0.854,
+   "rule_duplicate": false,
+   "band": "0.85-0.90"
+  },
+  {
+   "kind": "pool",
+   "a": "quartz-train-QRQA-10331-1-flip",
+   "b": "quartz-train-QRQA-10331-2-flip",
+   "cosine": 0.863,
+   "rule_duplicate": false,
+   "band": "0.85-0.90"
+  },
+  {
+   "kind": "pool",
+   "a": "numglue-train-train-002060",
+   "b": "mawps-train-mawps__R0PuqK1VZddmWxdJ",
+   "cosine": 0.8824,
+   "rule_duplicate": false,
+   "band": "0.85-0.90"
+  },
+  {
+   "kind": "eval",
+   "a": "sciq-train-7341",
+   "b": "EVAL:sciq-test-686#686",
+   "cosine": 0.8696,
+   "rule_duplicate": false,
+   "band": "0.85-0.90"
+  },
+  {
+   "kind": "eval",
+   "a": "commonsenseqa-commonsenseqa-becf29c45fdbd9f17241bf4309ea23e6",
+   "b": "EVAL:commonsenseqa-data-6f48ee564a48293eb501cc0d8197bdd9#862",
+   "cosine": 0.8796,
+   "rule_duplicate": false,
+   "band": "0.85-0.90"
+  },
+  {
+   "kind": "eval",
+   "a": "math-train-number_theory-484",
+   "b": "EVAL:math-test-number_theory-467#2423",
+   "cosine": 0.8533,
+   "rule_duplicate": false,
+   "band": "0.85-0.90"
+  },
+  {
+   "kind": "pool",
+   "a": "aqua-train-20168",
+   "b": "aqua-train-49304",
+   "cosine": 0.862,
+   "rule_duplicate": false,
+   "band": "0.85-0.90"
+  },
+  {
+   "kind": "eval",
+   "a": "numglue-train-train-002517",
+   "b": "EVAL:numglue-test-test-000645#317",
+   "cosine": 0.8825,
+   "rule_duplicate": false,
+   "band": "0.85-0.90"
+  },
+  {
+   "kind": "eval",
+   "a": "quartz-train-QRQA-10146-2",
+   "b": "EVAL:quartz-test-QRQA-10381-2#140",
+   "cosine": 0.8631,
+   "rule_duplicate": false,
+   "band": "0.85-0.90"
+  },
+  {
+   "kind": "pool",
+   "a": "numglue-train-train-002485",
+   "b": "numglue-train-train-002086",
+   "cosine": 0.8913,
+   "rule_duplicate": true,
+   "band": "0.85-0.90"
+  },
+  {
+   "kind": "pool",
+   "a": "quartz-train-QRQA-10098-5-flip",
+   "b": "quartz-train-QRQA-10098-1-flip",
+   "cosine": 0.8606,
+   "rule_duplicate": false,
+   "band": "0.85-0.90"
+  },
+  {
+   "kind": "pool",
+   "a": "quartz-train-QRQA-10302-2-flip",
+   "b": "quartz-train-QRQA-10302-3",
+   "cosine": 0.8952,
+   "rule_duplicate": false,
+   "band": "0.85-0.90"
+  },
+  {
+   "kind": "eval",
+   "a": "boolq-train-6014",
+   "b": "EVAL:boolq-test-1675#1617",
+   "cosine": 0.8527,
+   "rule_duplicate": false,
+   "band": "0.85-0.90"
+  },
+  {
+   "kind": "eval",
+   "a": "numglue-train-train-002354",
+   "b": "EVAL:mawps-test-mawps__bj9oOXVPmzMYl2wp#1335",
+   "cosine": 0.8603,
+   "rule_duplicate": true,
+   "band": "0.85-0.90"
+  },
+  {
+   "kind": "eval",
+   "a": "hellaswag-train-1570",
+   "b": "EVAL:hellaswag-test-1020#1020",
+   "cosine": 0.8771,
+   "rule_duplicate": false,
+   "band": "0.85-0.90"
+  },
+  {
+   "kind": "pool",
+   "a": "svamp-train-chal-458",
+   "b": "svamp-train-chal-927",
+   "cosine": 0.8937,
+   "rule_duplicate": false,
+   "band": "0.85-0.90"
+  },
+  {
+   "kind": "pool",
+   "a": "numglue-train-train-002076",
+   "b": "mawps-train-mawps__CwHeobJU80QsPnpT",
+   "cosine": 0.8906,
+   "rule_duplicate": true,
+   "band": "0.85-0.90"
+  },
+  {
+   "kind": "pool",
+   "a": "numglue-train-train-002353",
+   "b": "svamp-train-chal-505",
+   "cosine": 0.8584,
+   "rule_duplicate": false,
+   "band": "0.85-0.90"
+  },
+  {
+   "kind": "eval",
+   "a": "math-train-algebra-1340",
+   "b": "EVAL:math-test-algebra-242#183",
+   "cosine": 0.8511,
+   "rule_duplicate": false,
+   "band": "0.85-0.90"
+  },
+  {
+   "kind": "pool",
+   "a": "aqua-train-43849",
+   "b": "aqua-train-70978",
+   "cosine": 0.8548,
+   "rule_duplicate": false,
+   "band": "0.85-0.90"
+  },
+  {
+   "kind": "eval",
+   "a": "svamp-train-chal-396",
+   "b": "EVAL:svamp-test-chal-754#62",
+   "cosine": 0.8815,
+   "rule_duplicate": false,
+   "band": "0.85-0.90"
+  },
+  {
+   "kind": "eval",
+   "a": "math-train-precalculus-168",
+   "b": "EVAL:math-test-precalculus-108#3227",
+   "cosine": 0.8824,
+   "rule_duplicate": false,
+   "band": "0.85-0.90"
+  },
+  {
+   "kind": "eval",
+   "a": "svamp-train-chal-36",
+   "b": "EVAL:svamp-test-chal-546#224",
+   "cosine": 0.8819,
+   "rule_duplicate": false,
+   "band": "0.85-0.90"
+  },
+  {
+   "kind": "pool",
+   "a": "quartz-train-QRQA-10055-5",
+   "b": "quartz-train-QRQA-10055-2-flip",
+   "cosine": 0.8619,
+   "rule_duplicate": false,
+   "band": "0.85-0.90"
+  },
+  {
+   "kind": "eval",
+   "a": "svamp-train-chal-958",
+   "b": "EVAL:svamp-test-chal-566#94",
+   "cosine": 0.8607,
+   "rule_duplicate": false,
+   "band": "0.85-0.90"
+  },
+  {
+   "kind": "pool",
+   "a": "svamp-train-chal-869",
+   "b": "svamp-train-chal-98",
+   "cosine": 0.8611,
+   "rule_duplicate": false,
+   "band": "0.85-0.90"
+  },
+  {
+   "kind": "pool",
+   "a": "quartz-train-QRQA-10382-2-flip",
+   "b": "quartz-train-QRQA-10382-5",
+   "cosine": 0.8623,
+   "rule_duplicate": false,
+   "band": "0.85-0.90"
+  },
+  {
+   "kind": "eval",
+   "a": "math-train-intermediate_algebra-627",
+   "b": "EVAL:math-test-intermediate_algebra-428#1742",
+   "cosine": 0.8523,
+   "rule_duplicate": false,
+   "band": "0.85-0.90"
+  },
+  {
+   "kind": "pool",
+   "a": "numglue-train-train-002387",
+   "b": "mawps-train-mawps__G9FuggpHSX1bMefx",
+   "cosine": 0.8714,
+   "rule_duplicate": false,
+   "band": "0.85-0.90"
+  },
+  {
+   "kind": "pool",
+   "a": "svamp-train-chal-17",
+   "b": "svamp-train-chal-337",
+   "cosine": 0.8966,
+   "rule_duplicate": false,
+   "band": "0.85-0.90"
+  },
+  {
+   "kind": "pool",
+   "a": "math-train-prealgebra-794",
+   "b": "math-train-prealgebra-646",
+   "cosine": 0.8576,
+   "rule_duplicate": false,
+   "band": "0.85-0.90"
+  },
+  {
+   "kind": "pool",
+   "a": "quartz-train-QRQA-10162-4-flip",
+   "b": "quartz-train-QRQA-10162-5",
+   "cosine": 0.8835,
+   "rule_duplicate": false,
+   "band": "0.85-0.90"
+  },
+  {
+   "kind": "pool",
+   "a": "svamp-train-chal-146",
+   "b": "svamp-train-chal-840",
+   "cosine": 0.8939,
+   "rule_duplicate": false,
+   "band": "0.85-0.90"
+  },
+  {
+   "kind": "pool",
+   "a": "numglue-train-train-002229",
+   "b": "svamp-train-chal-13",
+   "cosine": 0.8804,
+   "rule_duplicate": false,
+   "band": "0.85-0.90"
+  },
+  {
+   "kind": "eval",
+   "a": "svamp-train-chal-392",
+   "b": "EVAL:svamp-test-chal-675#52",
+   "cosine": 0.8835,
+   "rule_duplicate": false,
+   "band": "0.85-0.90"
+  },
+  {
+   "kind": "eval",
+   "a": "boolq-train-8842",
+   "b": "EVAL:boolq-test-1728#1667",
+   "cosine": 0.8596,
+   "rule_duplicate": false,
+   "band": "0.85-0.90"
+  },
+  {
+   "kind": "eval",
+   "a": "svamp-train-chal-456",
+   "b": "EVAL:svamp-test-chal-323#129",
+   "cosine": 0.8779,
+   "rule_duplicate": false,
+   "band": "0.85-0.90"
+  },
+  {
+   "kind": "pool",
+   "a": "boolq-train-3973",
+   "b": "boolq-train-3394",
+   "cosine": 0.8884,
+   "rule_duplicate": false,
+   "band": "0.85-0.90"
+  },
+  {
+   "kind": "eval",
+   "a": "svamp-train-chal-613",
+   "b": "EVAL:svamp-test-chal-118#276",
+   "cosine": 0.8652,
+   "rule_duplicate": false,
+   "band": "0.85-0.90"
+  },
+  {
+   "kind": "pool",
+   "a": "svamp-train-chal-452",
+   "b": "svamp-train-chal-248",
+   "cosine": 0.9027,
+   "rule_duplicate": false,
+   "band": "0.90-0.93"
+  },
+  {
+   "kind": "pool",
+   "a": "boolq-train-6854",
+   "b": "boolq-train-6044",
+   "cosine": 0.9115,
+   "rule_duplicate": false,
+   "band": "0.90-0.93"
+  },
+  {
+   "kind": "pool",
+   "a": "numglue-train-train-001911",
+   "b": "numglue-train-train-001718",
+   "cosine": 0.9295,
+   "rule_duplicate": false,
+   "band": "0.90-0.93"
+  },
+  {
+   "kind": "eval",
+   "a": "svamp-train-chal-649",
+   "b": "EVAL:svamp-test-chal-984#42",
+   "cosine": 0.9004,
+   "rule_duplicate": false,
+   "band": "0.90-0.93"
+  },
+  {
+   "kind": "pool",
+   "a": "svamp-train-chal-580",
+   "b": "svamp-train-chal-34",
+   "cosine": 0.9021,
+   "rule_duplicate": false,
+   "band": "0.90-0.93"
+  },
+  {
+   "kind": "pool",
+   "a": "svamp-train-chal-570",
+   "b": "svamp-train-chal-996",
+   "cosine": 0.9061,
+   "rule_duplicate": false,
+   "band": "0.90-0.93"
+  },
+  {
+   "kind": "pool",
+   "a": "svamp-train-chal-910",
+   "b": "svamp-train-chal-300",
+   "cosine": 0.9008,
+   "rule_duplicate": false,
+   "band": "0.90-0.93"
+  },
+  {
+   "kind": "eval",
+   "a": "boolq-train-7689",
+   "b": "EVAL:boolq-test-705#680",
+   "cosine": 0.9031,
+   "rule_duplicate": false,
+   "band": "0.90-0.93"
+  },
+  {
+   "kind": "pool",
+   "a": "numglue-train-train-001708",
+   "b": "numglue-train-train-001574",
+   "cosine": 0.9292,
+   "rule_duplicate": false,
+   "band": "0.90-0.93"
+  },
+  {
+   "kind": "pool",
+   "a": "boolq-train-3638",
+   "b": "boolq-train-2264",
+   "cosine": 0.9042,
+   "rule_duplicate": false,
+   "band": "0.90-0.93"
+  },
+  {
+   "kind": "pool",
+   "a": "svamp-train-chal-63",
+   "b": "svamp-train-chal-309",
+   "cosine": 0.9244,
+   "rule_duplicate": false,
+   "band": "0.90-0.93"
+  },
+  {
+   "kind": "pool",
+   "a": "logiqa-train-train-3811",
+   "b": "logiqa-train-train-1662",
+   "cosine": 0.9277,
+   "rule_duplicate": false,
+   "band": "0.90-0.93"
+  },
+  {
+   "kind": "eval",
+   "a": "numglue-train-train-002088",
+   "b": "EVAL:numglue-test-test-000673#345",
+   "cosine": 0.9056,
+   "rule_duplicate": false,
+   "band": "0.90-0.93"
+  },
+  {
+   "kind": "eval",
+   "a": "svamp-train-chal-232",
+   "b": "EVAL:svamp-test-chal-725#9",
+   "cosine": 0.9276,
+   "rule_duplicate": false,
+   "band": "0.90-0.93"
+  },
+  {
+   "kind": "pool",
+   "a": "numglue-train-train-001644",
+   "b": "numglue-train-train-001639",
+   "cosine": 0.9183,
+   "rule_duplicate": false,
+   "band": "0.90-0.93"
+  },
+  {
+   "kind": "eval",
+   "a": "svamp-train-chal-623",
+   "b": "EVAL:svamp-test-chal-750#84",
+   "cosine": 0.9103,
+   "rule_duplicate": false,
+   "band": "0.90-0.93"
+  },
+  {
+   "kind": "eval",
+   "a": "svamp-train-chal-116",
+   "b": "EVAL:svamp-test-chal-128#229",
+   "cosine": 0.9099,
+   "rule_duplicate": false,
+   "band": "0.90-0.93"
+  },
+  {
+   "kind": "pool",
+   "a": "svamp-train-chal-13",
+   "b": "svamp-train-chal-396",
+   "cosine": 0.9063,
+   "rule_duplicate": false,
+   "band": "0.90-0.93"
+  },
+  {
+   "kind": "eval",
+   "a": "aqua-train-84394",
+   "b": "EVAL:v3-test:aqua-train-32956",
+   "cosine": 0.901,
+   "rule_duplicate": false,
+   "band": "0.90-0.93"
+  },
+  {
+   "kind": "pool",
+   "a": "quartz-train-QRQA-10278-2",
+   "b": "quartz-train-QRQA-10278-5",
+   "cosine": 0.9181,
+   "rule_duplicate": false,
+   "band": "0.90-0.93"
+  },
+  {
+   "kind": "pool",
+   "a": "svamp-train-chal-89",
+   "b": "svamp-train-chal-93",
+   "cosine": 0.9289,
+   "rule_duplicate": false,
+   "band": "0.90-0.93"
+  },
+  {
+   "kind": "eval",
+   "a": "numglue-train-train-000167",
+   "b": "EVAL:numglue-test-test-000056#54",
+   "cosine": 0.9031,
+   "rule_duplicate": false,
+   "band": "0.90-0.93"
+  },
+  {
+   "kind": "pool",
+   "a": "svamp-train-chal-728",
+   "b": "svamp-train-chal-950",
+   "cosine": 0.9137,
+   "rule_duplicate": false,
+   "band": "0.90-0.93"
+  },
+  {
+   "kind": "eval",
+   "a": "svamp-train-chal-510",
+   "b": "EVAL:svamp-test-chal-349#2",
+   "cosine": 0.9153,
+   "rule_duplicate": false,
+   "band": "0.90-0.93"
+  },
+  {
+   "kind": "eval",
+   "a": "math-train-prealgebra-586",
+   "b": "EVAL:math-test-prealgebra-595#2964",
+   "cosine": 0.9152,
+   "rule_duplicate": false,
+   "band": "0.90-0.93"
+  },
+  {
+   "kind": "pool",
+   "a": "numglue-train-train-002221",
+   "b": "mawps-train-mawps__KP3tRseMQTzBUkVq",
+   "cosine": 0.9057,
+   "rule_duplicate": true,
+   "band": "0.90-0.93"
+  },
+  {
+   "kind": "eval",
+   "a": "boolq-train-552",
+   "b": "EVAL:boolq-test-1119#1080",
+   "cosine": 0.9273,
+   "rule_duplicate": false,
+   "band": "0.90-0.93"
+  },
+  {
+   "kind": "eval",
+   "a": "numglue-train-train-000050",
+   "b": "EVAL:numglue-test-test-000013#12",
+   "cosine": 0.9124,
+   "rule_duplicate": false,
+   "band": "0.90-0.93"
+  },
+  {
+   "kind": "eval",
+   "a": "svamp-train-chal-107",
+   "b": "EVAL:svamp-test-chal-722#282",
+   "cosine": 0.9079,
+   "rule_duplicate": false,
+   "band": "0.90-0.93"
+  },
+  {
+   "kind": "pool",
+   "a": "numglue-train-train-001523",
+   "b": "numglue-train-train-001437",
+   "cosine": 0.9253,
+   "rule_duplicate": false,
+   "band": "0.90-0.93"
+  },
+  {
+   "kind": "pool",
+   "a": "math-train-algebra-1566",
+   "b": "math-train-algebra-910",
+   "cosine": 0.9049,
+   "rule_duplicate": false,
+   "band": "0.90-0.93"
+  },
+  {
+   "kind": "eval",
+   "a": "svamp-train-chal-704",
+   "b": "EVAL:svamp-test-chal-866#263",
+   "cosine": 0.9065,
+   "rule_duplicate": false,
+   "band": "0.90-0.93"
+  },
+  {
+   "kind": "eval",
+   "a": "svamp-train-chal-549",
+   "b": "EVAL:svamp-test-chal-234#273",
+   "cosine": 0.9222,
+   "rule_duplicate": false,
+   "band": "0.90-0.93"
+  },
+  {
+   "kind": "pool",
+   "a": "svamp-train-chal-242",
+   "b": "svamp-train-chal-29",
+   "cosine": 0.9082,
+   "rule_duplicate": false,
+   "band": "0.90-0.93"
+  },
+  {
+   "kind": "pool",
+   "a": "quartz-train-QRQA-10393-1-flip",
+   "b": "quartz-train-QRQA-10393-5",
+   "cosine": 0.9067,
+   "rule_duplicate": false,
+   "band": "0.90-0.93"
+  },
+  {
+   "kind": "pool",
+   "a": "quartz-train-QRQA-10085-3-flip",
+   "b": "quartz-train-QRQA-10085-1-flip",
+   "cosine": 0.9268,
+   "rule_duplicate": false,
+   "band": "0.90-0.93"
+  },
+  {
+   "kind": "eval",
+   "a": "svamp-train-chal-674",
+   "b": "EVAL:mawps-test-mawps__LKov5vTWM0GjJ9E5#240",
+   "cosine": 0.9269,
+   "rule_duplicate": false,
+   "band": "0.90-0.93"
+  },
+  {
+   "kind": "pool",
+   "a": "aqua-train-69602",
+   "b": "aqua-train-69686",
+   "cosine": 0.9058,
+   "rule_duplicate": false,
+   "band": "0.90-0.93"
+  },
+  {
+   "kind": "pool",
+   "a": "numglue-train-train-001687",
+   "b": "numglue-train-train-001432",
+   "cosine": 0.9127,
+   "rule_duplicate": false,
+   "band": "0.90-0.93"
+  },
+  {
+   "kind": "eval",
+   "a": "numglue-train-train-002678",
+   "b": "EVAL:numglue-test-test-000610#282",
+   "cosine": 0.9108,
+   "rule_duplicate": false,
+   "band": "0.90-0.93"
+  },
+  {
+   "kind": "pool",
+   "a": "svamp-train-chal-756",
+   "b": "svamp-train-chal-326",
+   "cosine": 0.9472,
+   "rule_duplicate": false,
+   "band": "0.93-0.95"
+  },
+  {
+   "kind": "eval",
+   "a": "svamp-train-chal-416",
+   "b": "EVAL:svamp-test-chal-66#22",
+   "cosine": 0.9491,
+   "rule_duplicate": false,
+   "band": "0.93-0.95"
+  },
+  {
+   "kind": "pool",
+   "a": "svamp-train-chal-538",
+   "b": "svamp-train-chal-444",
+   "cosine": 0.9439,
+   "rule_duplicate": false,
+   "band": "0.93-0.95"
+  },
+  {
+   "kind": "eval",
+   "a": "boolq-train-1935",
+   "b": "EVAL:boolq-test-1964#1892",
+   "cosine": 0.9481,
+   "rule_duplicate": false,
+   "band": "0.93-0.95"
+  },
+  {
+   "kind": "pool",
+   "a": "numglue-train-train-001576",
+   "b": "numglue-train-train-001482",
+   "cosine": 0.9398,
+   "rule_duplicate": false,
+   "band": "0.93-0.95"
+  },
+  {
+   "kind": "pool",
+   "a": "svamp-train-chal-181",
+   "b": "svamp-train-chal-397",
+   "cosine": 0.9368,
+   "rule_duplicate": false,
+   "band": "0.93-0.95"
+  },
+  {
+   "kind": "eval",
+   "a": "svamp-train-chal-37",
+   "b": "EVAL:svamp-test-chal-506#181",
+   "cosine": 0.9415,
+   "rule_duplicate": false,
+   "band": "0.93-0.95"
+  },
+  {
+   "kind": "pool",
+   "a": "numglue-train-train-000204",
+   "b": "numglue-train-train-000008",
+   "cosine": 0.9451,
+   "rule_duplicate": false,
+   "band": "0.93-0.95"
+  },
+  {
+   "kind": "pool",
+   "a": "svamp-train-chal-783",
+   "b": "svamp-train-chal-238",
+   "cosine": 0.9376,
+   "rule_duplicate": false,
+   "band": "0.93-0.95"
+  },
+  {
+   "kind": "pool",
+   "a": "svamp-train-chal-601",
+   "b": "svamp-train-chal-680",
+   "cosine": 0.9453,
+   "rule_duplicate": false,
+   "band": "0.93-0.95"
+  },
+  {
+   "kind": "eval",
+   "a": "boolq-train-8042",
+   "b": "EVAL:boolq-test-1472#1420",
+   "cosine": 0.9401,
+   "rule_duplicate": true,
+   "band": "0.93-0.95"
+  },
+  {
+   "kind": "pool",
+   "a": "aqua-train-91978",
+   "b": "aqua-train-24334",
+   "cosine": 0.9334,
+   "rule_duplicate": false,
+   "band": "0.93-0.95"
+  },
+  {
+   "kind": "eval",
+   "a": "svamp-train-chal-21",
+   "b": "EVAL:svamp-test-chal-795#213",
+   "cosine": 0.9425,
+   "rule_duplicate": false,
+   "band": "0.93-0.95"
+  },
+  {
+   "kind": "pool",
+   "a": "svamp-train-chal-612",
+   "b": "svamp-train-chal-484",
+   "cosine": 0.9413,
+   "rule_duplicate": false,
+   "band": "0.93-0.95"
+  },
+  {
+   "kind": "pool",
+   "a": "numglue-train-train-000198",
+   "b": "numglue-train-train-000010",
+   "cosine": 0.9414,
+   "rule_duplicate": false,
+   "band": "0.93-0.95"
+  },
+  {
+   "kind": "eval",
+   "a": "numglue-train-train-002287",
+   "b": "EVAL:mawps-test-mawps__Oz2ztjPeqinTqM98#287",
+   "cosine": 0.9377,
+   "rule_duplicate": false,
+   "band": "0.93-0.95"
+  },
+  {
+   "kind": "eval",
+   "a": "boolq-train-5510",
+   "b": "EVAL:boolq-test-197#190",
+   "cosine": 0.9443,
+   "rule_duplicate": false,
+   "band": "0.93-0.95"
+  },
+  {
+   "kind": "pool",
+   "a": "svamp-train-chal-431",
+   "b": "svamp-train-chal-130",
+   "cosine": 0.9394,
+   "rule_duplicate": false,
+   "band": "0.93-0.95"
+  },
+  {
+   "kind": "eval",
+   "a": "svamp-train-chal-169",
+   "b": "EVAL:svamp-test-chal-124#196",
+   "cosine": 0.9371,
+   "rule_duplicate": false,
+   "band": "0.93-0.95"
+  },
+  {
+   "kind": "eval",
+   "a": "boolq-train-6539",
+   "b": "EVAL:boolq-test-2035#1962",
+   "cosine": 0.9405,
+   "rule_duplicate": true,
+   "band": "0.93-0.95"
+  },
+  {
+   "kind": "eval",
+   "a": "svamp-train-chal-496",
+   "b": "EVAL:svamp-test-chal-474#236",
+   "cosine": 0.9488,
+   "rule_duplicate": false,
+   "band": "0.93-0.95"
+  },
+  {
+   "kind": "eval",
+   "a": "svamp-train-chal-963",
+   "b": "EVAL:svamp-test-chal-506#181",
+   "cosine": 0.9499,
+   "rule_duplicate": false,
+   "band": "0.93-0.95"
+  },
+  {
+   "kind": "pool",
+   "a": "numglue-train-train-001604",
+   "b": "numglue-train-train-001472",
+   "cosine": 0.9372,
+   "rule_duplicate": false,
+   "band": "0.93-0.95"
+  },
+  {
+   "kind": "eval",
+   "a": "svamp-train-chal-637",
+   "b": "EVAL:svamp-test-chal-634#299",
+   "cosine": 0.9368,
+   "rule_duplicate": false,
+   "band": "0.93-0.95"
+  },
+  {
+   "kind": "eval",
+   "a": "svamp-train-chal-507",
+   "b": "EVAL:svamp-test-chal-474#236",
+   "cosine": 0.9324,
+   "rule_duplicate": false,
+   "band": "0.93-0.95"
+  },
+  {
+   "kind": "pool",
+   "a": "svamp-train-chal-503",
+   "b": "svamp-train-chal-674",
+   "cosine": 0.9434,
+   "rule_duplicate": false,
+   "band": "0.93-0.95"
+  },
+  {
+   "kind": "pool",
+   "a": "svamp-train-chal-952",
+   "b": "svamp-train-chal-804",
+   "cosine": 0.9328,
+   "rule_duplicate": false,
+   "band": "0.93-0.95"
+  },
+  {
+   "kind": "eval",
+   "a": "svamp-train-chal-670",
+   "b": "EVAL:svamp-test-chal-323#129",
+   "cosine": 0.9484,
+   "rule_duplicate": false,
+   "band": "0.93-0.95"
+  },
+  {
+   "kind": "pool",
+   "a": "svamp-train-chal-608",
+   "b": "svamp-train-chal-912",
+   "cosine": 0.9306,
+   "rule_duplicate": false,
+   "band": "0.93-0.95"
+  },
+  {
+   "kind": "eval",
+   "a": "svamp-train-chal-420",
+   "b": "EVAL:svamp-test-chal-825#142",
+   "cosine": 0.9407,
+   "rule_duplicate": false,
+   "band": "0.93-0.95"
+  },
+  {
+   "kind": "eval",
+   "a": "svamp-train-chal-139",
+   "b": "EVAL:svamp-test-chal-28#184",
+   "cosine": 0.9395,
+   "rule_duplicate": false,
+   "band": "0.93-0.95"
+  },
+  {
+   "kind": "pool",
+   "a": "svamp-train-chal-716",
+   "b": "svamp-train-chal-55",
+   "cosine": 0.9407,
+   "rule_duplicate": false,
+   "band": "0.93-0.95"
+  },
+  {
+   "kind": "pool",
+   "a": "boolq-train-8245",
+   "b": "boolq-train-8042",
+   "cosine": 0.9323,
+   "rule_duplicate": true,
+   "band": "0.93-0.95"
+  },
+  {
+   "kind": "eval",
+   "a": "svamp-train-chal-287",
+   "b": "EVAL:svamp-test-chal-737#174",
+   "cosine": 0.9377,
+   "rule_duplicate": false,
+   "band": "0.93-0.95"
+  },
+  {
+   "kind": "pool",
+   "a": "numglue-train-train-002692",
+   "b": "mawps-train-mawps__tr7Fm50w0ZCP4Bbb",
+   "cosine": 0.9444,
+   "rule_duplicate": true,
+   "band": "0.93-0.95"
+  },
+  {
+   "kind": "eval",
+   "a": "svamp-train-chal-473",
+   "b": "EVAL:svamp-test-chal-68#39",
+   "cosine": 0.9319,
+   "rule_duplicate": false,
+   "band": "0.93-0.95"
+  },
+  {
+   "kind": "eval",
+   "a": "svamp-train-chal-201",
+   "b": "EVAL:svamp-test-chal-170#201",
+   "cosine": 0.936,
+   "rule_duplicate": false,
+   "band": "0.93-0.95"
+  },
+  {
+   "kind": "pool",
+   "a": "numglue-train-train-001802",
+   "b": "numglue-train-train-001673",
+   "cosine": 0.9485,
+   "rule_duplicate": false,
+   "band": "0.93-0.95"
+  },
+  {
+   "kind": "eval",
+   "a": "svamp-train-chal-626",
+   "b": "EVAL:svamp-test-chal-675#52",
+   "cosine": 0.9447,
+   "rule_duplicate": false,
+   "band": "0.93-0.95"
+  },
+  {
+   "kind": "pool",
+   "a": "folio-train-945",
+   "b": "folio-train-944",
+   "cosine": 0.9348,
+   "rule_duplicate": false,
+   "pool_exempt": true,
+   "band": "0.93-0.95"
+  },
+  {
+   "kind": "pool",
+   "a": "folio-train-481",
+   "b": "folio-train-480",
+   "cosine": 0.9679,
+   "rule_duplicate": false,
+   "pool_exempt": true,
+   "band": "0.95-0.97"
+  },
+  {
+   "kind": "pool",
+   "a": "winogrande-train-27681",
+   "b": "winogrande-train-27680",
+   "cosine": 0.959,
+   "rule_duplicate": false,
+   "band": "0.95-0.97"
+  },
+  {
+   "kind": "pool",
+   "a": "folio-train-1024",
+   "b": "folio-train-1023",
+   "cosine": 0.9544,
+   "rule_duplicate": false,
+   "pool_exempt": true,
+   "band": "0.95-0.97"
+  },
+  {
+   "kind": "pool",
+   "a": "svamp-train-chal-122",
+   "b": "svamp-train-chal-291",
+   "cosine": 0.9526,
+   "rule_duplicate": false,
+   "band": "0.95-0.97"
+  },
+  {
+   "kind": "pool",
+   "a": "folio-train-381",
+   "b": "folio-train-379",
+   "cosine": 0.9642,
+   "rule_duplicate": false,
+   "pool_exempt": true,
+   "band": "0.95-0.97"
+  },
+  {
+   "kind": "eval",
+   "a": "numglue-train-train-002581",
+   "b": "EVAL:numglue-test-test-000784#456",
+   "cosine": 0.9681,
+   "rule_duplicate": false,
+   "band": "0.95-0.97"
+  },
+  {
+   "kind": "eval",
+   "a": "numglue-train-train-001993",
+   "b": "EVAL:numglue-test-test-000695#367",
+   "cosine": 0.9565,
+   "rule_duplicate": false,
+   "band": "0.95-0.97"
+  },
+  {
+   "kind": "pool",
+   "a": "numglue-train-train-000215",
+   "b": "numglue-train-train-000101",
+   "cosine": 0.959,
+   "rule_duplicate": false,
+   "band": "0.95-0.97"
+  },
+  {
+   "kind": "pool",
+   "a": "svamp-train-chal-911",
+   "b": "svamp-train-chal-897",
+   "cosine": 0.9545,
+   "rule_duplicate": false,
+   "band": "0.95-0.97"
+  },
+  {
+   "kind": "pool",
+   "a": "numglue-train-train-001689",
+   "b": "numglue-train-train-001559",
+   "cosine": 0.9501,
+   "rule_duplicate": false,
+   "band": "0.95-0.97"
+  },
+  {
+   "kind": "pool",
+   "a": "folio-train-1010",
+   "b": "folio-train-1008",
+   "cosine": 0.9554,
+   "rule_duplicate": false,
+   "pool_exempt": true,
+   "band": "0.95-0.97"
+  },
+  {
+   "kind": "pool",
+   "a": "svamp-train-chal-83",
+   "b": "svamp-train-chal-123",
+   "cosine": 0.9561,
+   "rule_duplicate": false,
+   "band": "0.95-0.97"
+  },
+  {
+   "kind": "eval",
+   "a": "svamp-train-chal-543",
+   "b": "EVAL:svamp-test-chal-769#272",
+   "cosine": 0.9501,
+   "rule_duplicate": false,
+   "band": "0.95-0.97"
+  },
+  {
+   "kind": "pool",
+   "a": "svamp-train-chal-543",
+   "b": "svamp-train-chal-495",
+   "cosine": 0.9619,
+   "rule_duplicate": false,
+   "band": "0.95-0.97"
+  },
+  {
+   "kind": "eval",
+   "a": "svamp-train-chal-767",
+   "b": "EVAL:svamp-test-chal-979#186",
+   "cosine": 0.9684,
+   "rule_duplicate": false,
+   "band": "0.95-0.97"
+  },
+  {
+   "kind": "pool",
+   "a": "numglue-train-train-002574",
+   "b": "numglue-train-train-002192",
+   "cosine": 0.9574,
+   "rule_duplicate": false,
+   "band": "0.95-0.97"
+  },
+  {
+   "kind": "pool",
+   "a": "svamp-train-chal-905",
+   "b": "svamp-train-chal-302",
+   "cosine": 0.9601,
+   "rule_duplicate": false,
+   "band": "0.95-0.97"
+  },
+  {
+   "kind": "eval",
+   "a": "boolq-train-1513",
+   "b": "EVAL:boolq-test-15#13",
+   "cosine": 0.9546,
+   "rule_duplicate": true,
+   "band": "0.95-0.97"
+  },
+  {
+   "kind": "eval",
+   "a": "numglue-train-train-002681",
+   "b": "EVAL:numglue-test-test-000624#296",
+   "cosine": 0.9607,
+   "rule_duplicate": false,
+   "band": "0.95-0.97"
+  },
+  {
+   "kind": "eval",
+   "a": "svamp-train-chal-25",
+   "b": "EVAL:svamp-test-chal-729#249",
+   "cosine": 0.9612,
+   "rule_duplicate": false,
+   "band": "0.95-0.97"
+  },
+  {
+   "kind": "pool",
+   "a": "svamp-train-chal-179",
+   "b": "svamp-train-chal-190",
+   "cosine": 0.9542,
+   "rule_duplicate": false,
+   "band": "0.95-0.97"
+  },
+  {
+   "kind": "eval",
+   "a": "svamp-train-chal-692",
+   "b": "EVAL:svamp-test-chal-603#89",
+   "cosine": 0.9664,
+   "rule_duplicate": false,
+   "band": "0.95-0.97"
+  },
+  {
+   "kind": "eval",
+   "a": "numglue-train-train-002117",
+   "b": "EVAL:numglue-test-test-000666#338",
+   "cosine": 0.9673,
+   "rule_duplicate": false,
+   "band": "0.95-0.97"
+  },
+  {
+   "kind": "pool",
+   "a": "mawps-train-mawps__ketyY8XnCrSLQcVr",
+   "b": "mawps-train-mawps__b5XvgfLoVMlliiWj",
+   "cosine": 0.9534,
+   "rule_duplicate": false,
+   "band": "0.95-0.97"
+  },
+  {
+   "kind": "eval",
+   "a": "boolq-train-4465",
+   "b": "EVAL:boolq-test-2504#2406",
+   "cosine": 0.9509,
+   "rule_duplicate": true,
+   "band": "0.95-0.97"
+  },
+  {
+   "kind": "pool",
+   "a": "svamp-train-chal-40",
+   "b": "svamp-train-chal-565",
+   "cosine": 0.9573,
+   "rule_duplicate": false,
+   "band": "0.95-0.97"
+  },
+  {
+   "kind": "pool",
+   "a": "numglue-train-train-001489",
+   "b": "numglue-train-train-001454",
+   "cosine": 0.9609,
+   "rule_duplicate": false,
+   "band": "0.95-0.97"
+  },
+  {
+   "kind": "eval",
+   "a": "svamp-train-chal-818",
+   "b": "EVAL:svamp-test-chal-552#96",
+   "cosine": 0.95,
+   "rule_duplicate": false,
+   "band": "0.95-0.97"
+  },
+  {
+   "kind": "eval",
+   "a": "svamp-train-chal-978",
+   "b": "EVAL:svamp-test-chal-702#118",
+   "cosine": 0.9603,
+   "rule_duplicate": false,
+   "band": "0.95-0.97"
+  },
+  {
+   "kind": "eval",
+   "a": "math-train-precalculus-241",
+   "b": "EVAL:math-test-precalculus-228#3272",
+   "cosine": 0.9676,
+   "rule_duplicate": true,
+   "band": "0.95-0.97"
+  },
+  {
+   "kind": "eval",
+   "a": "numglue-train-train-002044",
+   "b": "EVAL:numglue-test-test-000692#364",
+   "cosine": 0.959,
+   "rule_duplicate": false,
+   "band": "0.95-0.97"
+  },
+  {
+   "kind": "eval",
+   "a": "svamp-train-chal-682",
+   "b": "EVAL:svamp-test-chal-26#189",
+   "cosine": 0.9614,
+   "rule_duplicate": false,
+   "band": "0.95-0.97"
+  },
+  {
+   "kind": "pool",
+   "a": "folio-train-193",
+   "b": "folio-train-192",
+   "cosine": 0.9649,
+   "rule_duplicate": false,
+   "pool_exempt": true,
+   "band": "0.95-0.97"
+  },
+  {
+   "kind": "eval",
+   "a": "svamp-train-chal-448",
+   "b": "EVAL:svamp-test-chal-598#31",
+   "cosine": 0.9639,
+   "rule_duplicate": false,
+   "band": "0.95-0.97"
+  },
+  {
+   "kind": "eval",
+   "a": "svamp-train-chal-67",
+   "b": "EVAL:svamp-test-chal-166#121",
+   "cosine": 0.9642,
+   "rule_duplicate": false,
+   "band": "0.95-0.97"
+  },
+  {
+   "kind": "eval",
+   "a": "svamp-train-chal-3",
+   "b": "EVAL:svamp-test-chal-908#36",
+   "cosine": 0.9564,
+   "rule_duplicate": false,
+   "band": "0.95-0.97"
+  },
+  {
+   "kind": "eval",
+   "a": "boolq-train-2995",
+   "b": "EVAL:boolq-test-2030#1957",
+   "cosine": 0.9663,
+   "rule_duplicate": true,
+   "band": "0.95-0.97"
+  },
+  {
+   "kind": "eval",
+   "a": "svamp-train-chal-304",
+   "b": "EVAL:svamp-test-chal-164#167",
+   "cosine": 0.9546,
+   "rule_duplicate": false,
+   "band": "0.95-0.97"
+  },
+  {
+   "kind": "eval",
+   "a": "svamp-train-chal-482",
+   "b": "EVAL:svamp-test-chal-991#134",
+   "cosine": 0.9587,
+   "rule_duplicate": false,
+   "band": "0.95-0.97"
+  },
+  {
+   "kind": "pool",
+   "a": "mawps-train-mawps__8QKzVTKBd223LP2l",
+   "b": "mawps-train-mawps__WBfSWtDP6ZXxNGSg",
+   "cosine": 0.9664,
+   "rule_duplicate": true,
+   "band": "0.95-0.97"
+  },
+  {
+   "kind": "pool",
+   "a": "svamp-train-chal-407",
+   "b": "svamp-train-chal-317",
+   "cosine": 0.9761,
+   "rule_duplicate": false,
+   "band": "0.97-1.00"
+  },
+  {
+   "kind": "eval",
+   "a": "math-train-counting_and_probability-178",
+   "b": "EVAL:math-test-counting_and_probability-412#1182",
+   "cosine": 0.9934,
+   "rule_duplicate": false,
+   "band": "0.97-1.00"
+  },
+  {
+   "kind": "pool",
+   "a": "folio-train-1216",
+   "b": "folio-train-1215",
+   "cosine": 0.9894,
+   "rule_duplicate": false,
+   "pool_exempt": true,
+   "band": "0.97-1.00"
+  },
+  {
+   "kind": "eval",
+   "a": "svamp-train-chal-276",
+   "b": "EVAL:svamp-test-chal-363#257",
+   "cosine": 0.9739,
+   "rule_duplicate": false,
+   "band": "0.97-1.00"
+  },
+  {
+   "kind": "pool",
+   "a": "quartz-train-QRQA-10356-2-flip",
+   "b": "quartz-train-QRQA-10356-2",
+   "cosine": 0.9979,
+   "rule_duplicate": false,
+   "band": "0.97-1.00"
+  },
+  {
+   "kind": "pool",
+   "a": "quartz-train-QRQA-10112-5",
+   "b": "quartz-train-QRQA-10112-5-flip",
+   "cosine": 0.9895,
+   "rule_duplicate": false,
+   "band": "0.97-1.00"
+  },
+  {
+   "kind": "pool",
+   "a": "folio-train-675",
+   "b": "folio-train-672",
+   "cosine": 0.9834,
+   "rule_duplicate": false,
+   "pool_exempt": true,
+   "band": "0.97-1.00"
+  },
+  {
+   "kind": "pool",
+   "a": "svamp-train-chal-757",
+   "b": "svamp-train-chal-802",
+   "cosine": 0.9823,
+   "rule_duplicate": false,
+   "band": "0.97-1.00"
+  },
+  {
+   "kind": "pool",
+   "a": "folio-train-670",
+   "b": "folio-train-668",
+   "cosine": 0.9742,
+   "rule_duplicate": false,
+   "pool_exempt": true,
+   "band": "0.97-1.00"
+  },
+  {
+   "kind": "pool",
+   "a": "quartz-train-QRQA-10059-2-flip",
+   "b": "quartz-train-QRQA-10059-2",
+   "cosine": 0.9838,
+   "rule_duplicate": false,
+   "band": "0.97-1.00"
+  },
+  {
+   "kind": "pool",
+   "a": "folio-train-401",
+   "b": "folio-train-400",
+   "cosine": 0.9739,
+   "rule_duplicate": false,
+   "pool_exempt": true,
+   "band": "0.97-1.00"
+  },
+  {
+   "kind": "eval",
+   "a": "boolq-train-4443",
+   "b": "EVAL:boolq-test-2145#2067",
+   "cosine": 0.9788,
+   "rule_duplicate": true,
+   "band": "0.97-1.00"
+  },
+  {
+   "kind": "pool",
+   "a": "folio-train-1312",
+   "b": "folio-train-1311",
+   "cosine": 0.9934,
+   "rule_duplicate": false,
+   "pool_exempt": true,
+   "band": "0.97-1.00"
+  },
+  {
+   "kind": "eval",
+   "a": "svamp-train-chal-819",
+   "b": "EVAL:svamp-test-chal-391#76",
+   "cosine": 0.9804,
+   "rule_duplicate": false,
+   "band": "0.97-1.00"
+  },
+  {
+   "kind": "pool",
+   "a": "folio-train-902",
+   "b": "folio-train-901",
+   "cosine": 0.9814,
+   "rule_duplicate": false,
+   "pool_exempt": true,
+   "band": "0.97-1.00"
+  },
+  {
+   "kind": "pool",
+   "a": "numglue-train-train-001936",
+   "b": "numglue-train-train-001444",
+   "cosine": 0.9759,
+   "rule_duplicate": false,
+   "band": "0.97-1.00"
+  },
+  {
+   "kind": "pool",
+   "a": "folio-train-859",
+   "b": "folio-train-858",
+   "cosine": 0.993,
+   "rule_duplicate": false,
+   "pool_exempt": true,
+   "band": "0.97-1.00"
+  },
+  {
+   "kind": "pool",
+   "a": "aqua-train-92932",
+   "b": "aqua-train-28244",
+   "cosine": 0.9972,
+   "rule_duplicate": false,
+   "band": "0.97-1.00"
+  },
+  {
+   "kind": "pool",
+   "a": "quartz-train-QRQA-10104-3",
+   "b": "quartz-train-QRQA-10104-3-flip",
+   "cosine": 0.9984,
+   "rule_duplicate": false,
+   "band": "0.97-1.00"
+  },
+  {
+   "kind": "eval",
+   "a": "boolq-train-7784",
+   "b": "EVAL:boolq-test-236#226",
+   "cosine": 0.9845,
+   "rule_duplicate": true,
+   "band": "0.97-1.00"
+  },
+  {
+   "kind": "pool",
+   "a": "quartz-train-QRQA-10329-3",
+   "b": "quartz-train-QRQA-10329-3-flip",
+   "cosine": 0.9949,
+   "rule_duplicate": false,
+   "band": "0.97-1.00"
+  },
+  {
+   "kind": "eval",
+   "a": "boolq-train-8245",
+   "b": "EVAL:boolq-test-1472#1420",
+   "cosine": 0.988,
+   "rule_duplicate": true,
+   "band": "0.97-1.00"
+  },
+  {
+   "kind": "pool",
+   "a": "folio-train-1101",
+   "b": "folio-train-1100",
+   "cosine": 0.984,
+   "rule_duplicate": false,
+   "pool_exempt": true,
+   "band": "0.97-1.00"
+  },
+  {
+   "kind": "pool",
+   "a": "numglue-train-train-001533",
+   "b": "numglue-train-train-001449",
+   "cosine": 0.9945,
+   "rule_duplicate": false,
+   "band": "0.97-1.00"
+  },
+  {
+   "kind": "pool",
+   "a": "numglue-train-train-001731",
+   "b": "numglue-train-train-001652",
+   "cosine": 0.993,
+   "rule_duplicate": false,
+   "band": "0.97-1.00"
+  },
+  {
+   "kind": "pool",
+   "a": "numglue-train-train-001963",
+   "b": "numglue-train-train-001499",
+   "cosine": 0.9775,
+   "rule_duplicate": false,
+   "band": "0.97-1.00"
+  },
+  {
+   "kind": "pool",
+   "a": "quartz-train-QRQA-10030-4-flip",
+   "b": "quartz-train-QRQA-10030-4",
+   "cosine": 0.9957,
+   "rule_duplicate": false,
+   "band": "0.97-1.00"
+  },
+  {
+   "kind": "pool",
+   "a": "folio-train-1407",
+   "b": "folio-train-1406",
+   "cosine": 0.9974,
+   "rule_duplicate": false,
+   "pool_exempt": true,
+   "band": "0.97-1.00"
+  },
+  {
+   "kind": "pool",
+   "a": "folio-train-1198",
+   "b": "folio-train-1197",
+   "cosine": 0.9922,
+   "rule_duplicate": false,
+   "pool_exempt": true,
+   "band": "0.97-1.00"
+  },
+  {
+   "kind": "eval",
+   "a": "math-train-prealgebra-591",
+   "b": "EVAL:math-test-prealgebra-460#2864",
+   "cosine": 0.986,
+   "rule_duplicate": true,
+   "band": "0.97-1.00"
+  },
+  {
+   "kind": "pool",
+   "a": "folio-train-151",
+   "b": "folio-train-150",
+   "cosine": 0.9974,
+   "rule_duplicate": false,
+   "pool_exempt": true,
+   "band": "0.97-1.00"
+  },
+  {
+   "kind": "pool",
+   "a": "aqua-train-71020",
+   "b": "aqua-train-75157",
+   "cosine": 0.9928,
+   "rule_duplicate": false,
+   "band": "0.97-1.00"
+  },
+  {
+   "kind": "pool",
+   "a": "folio-train-103",
+   "b": "folio-train-101",
+   "cosine": 0.9937,
+   "rule_duplicate": false,
+   "pool_exempt": true,
+   "band": "0.97-1.00"
+  },
+  {
+   "kind": "pool",
+   "a": "numglue-train-train-001851",
+   "b": "numglue-train-train-001805",
+   "cosine": 0.9841,
+   "rule_duplicate": false,
+   "band": "0.97-1.00"
+  },
+  {
+   "kind": "pool",
+   "a": "quartz-train-QRQA-10055-1",
+   "b": "quartz-train-QRQA-10055-1-flip",
+   "cosine": 0.979,
+   "rule_duplicate": false,
+   "band": "0.97-1.00"
+  },
+  {
+   "kind": "pool",
+   "a": "numglue-train-train-001761",
+   "b": "numglue-train-train-001530",
+   "cosine": 0.9805,
+   "rule_duplicate": false,
+   "band": "0.97-1.00"
+  },
+  {
+   "kind": "pool",
+   "a": "folio-train-1070",
+   "b": "folio-train-1069",
+   "cosine": 0.9936,
+   "rule_duplicate": false,
+   "pool_exempt": true,
+   "band": "0.97-1.00"
+  },
+  {
+   "kind": "pool",
+   "a": "folio-train-463",
+   "b": "folio-train-462",
+   "cosine": 0.9887,
+   "rule_duplicate": false,
+   "pool_exempt": true,
+   "band": "0.97-1.00"
+  },
+  {
+   "kind": "pool",
+   "a": "winogrande-train-17988",
+   "b": "winogrande-train-17989",
+   "cosine": 0.9837,
+   "rule_duplicate": false,
+   "band": "0.97-1.00"
+  },
+  {
+   "kind": "pool",
+   "a": "folio-train-785",
+   "b": "folio-train-783",
+   "cosine": 0.996,
+   "rule_duplicate": false,
+   "pool_exempt": true,
+   "band": "0.97-1.00"
+  }
+ ]
+}

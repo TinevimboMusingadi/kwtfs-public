@@ -23,10 +23,11 @@ Stages and where they happen (each one's drops are counted per source in the rep
   and the same gold). Every comparison uses the question plus its sorted options
   (loaders_v4.dedup_text), with a stem-only pass where one side has no options.
   Output pool_dedup.jsonl.
-- B6 semantic: sentence embeddings; a pair at or above semantic.THRESHOLD is a
-  duplicate when the plan's rule agrees (same gold, same numbers, same options).
-  The threshold is set on a 200-pair sample over cosine bands
-  (docs/data/semantic_calibration.json).
+- B6 semantic: sentence embeddings; a pair at or above semantic.THRESHOLD (0.85)
+  is a duplicate when the review rule agrees (semantic.duplicate_rule: same gold,
+  same numbers, and for passage items a matching question line). The threshold
+  and the rule were set on 200 hand-checked pairs (docs/data/semantic_handcheck.json);
+  each build also writes a fresh 200-pair band sample (semantic_calibration.json).
 - trim to quota, then splits: ood_v4 = whole held-out sources (StrategyQA, FOLIO)
   and whole held-out generators (logic grids, object tracking), fixed before any
   profiling; test_v4 (about 1,500) and val_v4 (about 600), stratified by source and
@@ -61,16 +62,16 @@ TOKENIZER = ("Qwen/Qwen3-1.7B", "tokenizer.json")  # the tokenizer v3 used
 MATH_MAX_LEVEL = 3  # data plan 4.2
 
 # Items kept per source after cleaning (before splits). None = all usable rows.
-QUOTAS = {
-    "svamp": None, "mawps": None, "math": None, "strategyqa": None, "boolq": 2500,
-    "piqa": 1500, "siqa": 1500, "winogrande": 2000, "hellaswag": 1500, "quartz": 1500,
-    "logiqa": 2000, "proofwriter": 3000, "folio": None, "sciq": 1500, "numglue": None,
-    "gsm8k-topup": 1500,
+QUOTAS = {  # sized so the candidate pool lands inside the plan's 30-40k
+    "svamp": None, "mawps": None, "math": None, "strategyqa": None, "boolq": 2000,
+    "piqa": 1000, "siqa": 1000, "winogrande": 1500, "hellaswag": 1000, "quartz": 1000,
+    "logiqa": 1500, "proofwriter": 2200, "folio": None, "sciq": 1000, "numglue": None,
+    "gsm8k-topup": 800,
 }
 GEN_PER_CELL = {  # items per knob cell, sized so each family lands near 0.7-1.4k
     "gen-date": 100, "gen-count": 120, "gen-sort": 80, "gen-units": 100,
     "gen-multicompare": 120, "gen-logicgrid": 120, "gen-tracking": 160,
-    "gen-compare": 20, "gen-arith": 48,
+    "gen-compare": 15, "gen-arith": 36,
 }
 HELDOUT_SOURCES = ("strategyqa", "folio")
 HELDOUT_GENERATORS = ("gen-logicgrid", "gen-tracking")  # constraint solving, object tracking
@@ -316,7 +317,12 @@ def run(gen_per_cell=None, semantic_pass: bool = True, log=print):
     if len(examples["eval_minhash"]) < 40:
       examples["eval_minhash"].append({"pool": pid, "eval": eid, "jaccard": jac})
   pool = [it for it in pool if it.id not in hits]
-  kept, dropped = dedup.dedup(pool, key=key)
+  # FOLIO is exempt inside the pool: one premise set carries several conclusions by
+  # design, and FOLIO is held out whole (it still goes through the eval check above)
+  exempt = [it for it in pool if it.source in semantic.POOL_EXEMPT]
+  kept, dropped = dedup.dedup([it for it in pool if it.source not in semantic.POOL_EXEMPT],
+                              key=key)
+  kept += exempt
   for pid, kid in dropped.items():
     drops["pool_minhash"][src[pid]] += 1
     if len(examples["pool_minhash"]) < 40:
@@ -335,7 +341,8 @@ def run(gen_per_cell=None, semantic_pass: bool = True, log=print):
       for p in pairs:
         fh.write(json.dumps(p) + "\n")
     report["semantic"] = {**stats, "threshold": semantic.THRESHOLD,
-                          "rule": "same gold, same numbers, same option set",
+                          "rule": "semantic.duplicate_rule (v2, docs/data/semantic_handcheck.json)",
+                          "pool_exempt": list(semantic.POOL_EXEMPT),
                           "pair_floor": semantic.PAIR_FLOOR, "pairs": len(pairs),
                           "exempt": list(semantic.EXEMPT_PREFIXES),
                           "calibration_bands": table, "seconds": round(time.time() - t)}
