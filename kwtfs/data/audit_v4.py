@@ -262,6 +262,7 @@ def main() -> None:
   ap.add_argument("--all", action="store_true")
   ap.add_argument("--max-usd", type=float, default=2.0)
   ap.add_argument("--extra-ids", default="", help="JSON file with a list of id lists to include")
+  ap.add_argument("--workers", type=int, default=8)
   args = ap.parse_args()
   items = load_items()
   pool = auditable(items)
@@ -272,7 +273,7 @@ def main() -> None:
     selected, tag = pool, "all"
   else:
     selected, tag = pilot_sample(items, args.pilot or 500, extra), "pilot"
-  results, g = run(selected, args.max_usd, tag=tag)
+  results, g = run(selected, args.max_usd, workers=args.workers, tag=tag)
   summary = summarise(results, g, len(pool))
   (AUDIT / f"summary_{tag}.json").write_text(json.dumps(summary, indent=1))
   print(json.dumps({k: v for k, v in summary.items() if k != "by_source"}, indent=1))
