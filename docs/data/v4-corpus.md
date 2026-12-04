@@ -157,7 +157,11 @@ What I kept, on purpose:
 | section 3, no near-duplicates across splits | B5 and B6 run before any split; no near-duplicates remain at the B5 and B6 thresholds |
 | section 10, v3 sets byte-identical | rebuilt and hashed here; **not yet compared with the v3 originals**: no bucket visible to the tpu-builder1 service account holds the v3 kwtfs files, so they must live elsewhere |
 
-Items 2, 3, 5, 6, 7 and 9 belong to B7-B11.
+| 5. `audit_decisions_v4.json` exists, with the human spot-check result | the audit is done ([audit_v4.md](audit_v4.md)); the human spot-check of 100 decisions is pending |
+
+Items 2, 3, 6, 7 and 9 belong to B8-B11.
+
+**After B7** the candidate set is 38,596 items (pool 32,837, test_v4 1,412, val_v4 543, ood_v4 3,804). The split files in `data/kwtfs/v4/` and on GCS have the audit applied. The pre-audit files are kept under `v4/corpus/pre_audit/`.
 
 ## What later stages need from this one
 

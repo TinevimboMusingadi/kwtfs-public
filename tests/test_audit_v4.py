@@ -59,3 +59,37 @@ def test_pilot_sample_spreads_and_skips_generated():
   srcs = [it.source for it in got]
   assert srcs.count("svamp") >= 10 and srcs.count("math") == 10 and "gen-count" not in srcs
   assert "s49" in {it.id for it in got}
+
+
+def test_decision_mapping():
+  mc = _item(options=["a", "b", "c"], gold="a", answer_type="text")
+  assert audit_v4.decision(mc, {"verdict": "KEY", "solve": "B"}) == ("keep", None)
+  assert audit_v4.decision(mc, {"verdict": "SOLVER", "solve": "B"}) == ("fix", "b")
+  assert audit_v4.decision(mc, {"verdict": "BOTH", "solve": "B"}) == ("drop", None)
+  assert audit_v4.decision(mc, {"verdict": "NEITHER", "solve": "B"}) == ("drop", None)
+  assert audit_v4.decision(_item(), {"verdict": "SOLVER", "solve": "180.0"}) == ("fix", "180")
+  assert audit_v4.decision(_item(source="bev-decision"), {"verdict": "SOLVER", "solve": "1"}) == ("keep", None)
+  assert audit_v4.parse_verdict('{"verdict": "solver", "reason": "x"}')["verdict"] == "SOLVER"
+  assert audit_v4.parse_verdict("garbage")["verdict"] is None
+
+
+def test_apply_policy_and_wilson():
+  from kwtfs.data import apply_audit_v4 as P
+  flags = {"a": {"queued": True, "source": "gsm8k"}, "b": {"queued": True, "source": "boolq"},
+           "c": {"queued": True, "source": "bev-decision"}, "d": {"queued": False, "source": "x"},
+           "e": {"queued": True, "source": "folio"}, "f": {"queued": True, "source": "siqa"}}
+  adj = {"a": {"verdict": "SOLVER"}, "b": {"verdict": "KEY"}, "f": {"verdict": "BOTH"}}
+  hand = {"fix_gold": {"e": {"gold": "Unknown", "reason": "r"}}, "drop": {}, "keep": {}}
+  d = P.decide(flags, adj, hand)
+  assert {k: v["action"] for k, v in d.items()} == {
+      "a": "drop", "b": "keep", "c": "keep", "e": "fix", "f": "drop"}
+  assert d["e"]["gold"] == "Unknown" and "d" not in d
+  lo, hi = P.wilson(5, 100)
+  assert 0.02 < lo < 0.05 < hi < 0.12 and P.wilson(0, 0) == (0.0, 0.0)
+
+
+def test_hand_decisions_apply_even_when_not_queued():
+  from kwtfs.data import apply_audit_v4 as P
+  flags = {"s": {"queued": False, "source": "svamp"}}
+  hand = {"fix_gold": {"s": {"gold": "25", "reason": "r"}}, "drop": {}, "keep": {}}
+  assert P.decide(flags, {}, hand)["s"] == {"action": "fix", "gold": "25", "why": "hand: r"}

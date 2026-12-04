@@ -23,6 +23,7 @@ import argparse
 import collections
 import concurrent.futures as cf
 import hashlib
+import http.client
 import json
 import os
 import random
@@ -145,7 +146,7 @@ class Gemini:
           time.sleep(2 ** attempt + random.random())
           continue
         raise RuntimeError(f"Gemini HTTP {e.code}") from None
-      except (urllib.error.URLError, TimeoutError):
+      except (urllib.error.URLError, OSError, http.client.HTTPException):  # resets, timeouts
         if attempt < 5:
           time.sleep(2 ** attempt)
           continue
@@ -163,6 +164,72 @@ class Gemini:
       with open(self.cache_path, "a", encoding="utf-8") as fh:
         fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
     return rec
+
+
+_ADJUDICATE = (
+    "You are reviewing an answer key. Question:\n\n{q}\n\n"
+    "The answer key says: {gold}\nAn independent solver answered: {solver}\n\n"
+    "Decide carefully which is right. Reply with JSON only: "
+    '{{"verdict": "KEY" | "SOLVER" | "BOTH" | "NEITHER", "reason": "<one sentence>"}}. '
+    "KEY: the key is correct and the solver is wrong. SOLVER: the solver is correct and "
+    "the key is wrong. BOTH: the question is ambiguous and more than one answer is "
+    "defensible. NEITHER: no answer offered is correct, or the question is broken.")
+
+
+def _show(it: schema.Item, answer) -> str:
+  if it.options:
+    m = re.match(r"^\(?([A-F])\)?\.?$", str(answer).strip().upper())
+    if m and LETTERS.index(m.group(1)) < len(it.options):
+      return f"{m.group(1)}. {it.options[LETTERS.index(m.group(1))]}"
+    return str(answer)
+  return str(answer)
+
+
+def adjudicate(g: Gemini, it: schema.Item, flag: dict) -> dict:
+  """Third call for a queued item: is the key or the solver right?"""
+  q, _ = render(it)
+  gold = it.gold
+  if it.options:
+    gold = f"{LETTERS[[o.strip().lower() for o in it.options].index(it.gold.strip().lower())]}. {it.gold}"
+  key = f"{g.model}|{PROMPT_VERSION}|{it.provenance_hash}|adjudicate"
+  r = g.call(key, _ADJUDICATE.format(q=q, gold=gold, solver=_show(it, flag["solve"])))
+  d = parse_verdict(r["text"])
+  return {**flag, "verdict": d.get("verdict"), "verdict_reason": d.get("reason")}
+
+
+def parse_verdict(text: str) -> dict:
+  m = re.search(r"\{.*\}", text or "", re.S)
+  try:
+    d = json.loads(m.group(0)) if m else {}
+  except json.JSONDecodeError:
+    d = {}
+  v = str(d.get("verdict", "")).upper()
+  return {"verdict": v if v in ("KEY", "SOLVER", "BOTH", "NEITHER") else None,
+          "reason": d.get("reason")}
+
+
+def decision(it: schema.Item, flag: dict) -> tuple[str, str | None]:
+  """Map an adjudicated flag to (action, new_gold). bev outcome labels stand."""
+  if it.source == "bev-decision":
+    return "keep", None
+  v = flag.get("verdict")
+  if v == "KEY" or v is None:
+    return "keep", None
+  if v == "SOLVER":
+    if it.options:
+      m = re.match(r"^\(?([A-F])\)?\.?$", str(flag["solve"]).strip().upper())
+      if m and LETTERS.index(m.group(1)) < len(it.options):
+        return "fix", it.options[LETTERS.index(m.group(1))]
+      return "drop", None
+    try:
+      return "fix", _fmt_num(float(str(flag["solve"]).replace(",", "")))
+    except ValueError:
+      return "drop", None
+  return "drop", None  # BOTH or NEITHER
+
+
+def _fmt_num(x: float) -> str:
+  return str(int(x)) if float(x).is_integer() else f"{x:.6f}".rstrip("0").rstrip(".")
 
 
 def audit_item(g: Gemini, it: schema.Item) -> dict:
@@ -247,8 +314,12 @@ def run(selected, max_usd: float | None, workers: int = 8, tag: str = "pilot", m
       try:
         results.append(f.result())
       except RuntimeError as e:
-        print(f"stopped: {e}")
-        break
+        if "budget" in str(e):
+          print(f"stopped: {e}")
+          break
+        print(f"item {futs[f].id} failed: {e}")
+      except (OSError, http.client.HTTPException) as e:  # one item failing never kills the run
+        print(f"item {futs[f].id} failed: {type(e).__name__}")
   results.sort(key=lambda r: r["id"])
   AUDIT.mkdir(parents=True, exist_ok=True)
   with open(AUDIT / f"gemini_flags_{tag}.jsonl", "w", encoding="utf-8") as fh:
@@ -266,9 +337,29 @@ def main() -> None:
   ap.add_argument("--workers", type=int, default=8)
   ap.add_argument("--model", default=MODEL)
   ap.add_argument("--tag", default="")
+  ap.add_argument("--adjudicate", default="", help="flags file: run the third call on queued items")
   args = ap.parse_args()
   items = load_items()
   pool = auditable(items)
+  if args.adjudicate:
+    by_id = {it.id: it for it in items}
+    flags = [json.loads(l) for l in open(args.adjudicate, encoding="utf-8")]
+    todo = [f for f in flags if f["queued"] and by_id[f["id"]].source != "bev-decision"]
+    g = Gemini(model=args.model, max_usd=args.max_usd)
+    out = []
+    with cf.ThreadPoolExecutor(args.workers) as ex:
+      futs = {ex.submit(adjudicate, g, by_id[f["id"]], f): f for f in todo}
+      for fut in cf.as_completed(futs):
+        try:
+          out.append(fut.result())
+        except (RuntimeError, OSError, http.client.HTTPException) as e:
+          print(f"item {futs[fut]['id']} failed: {type(e).__name__}")
+    out.sort(key=lambda r: r["id"])
+    with open(AUDIT / "adjudicated.jsonl", "w", encoding="utf-8") as fh:
+      for r in out:
+        fh.write(json.dumps(r, ensure_ascii=False) + "\n")
+    print(json.dumps(collections.Counter(r["verdict"] for r in out)))
+    return
   extra = []
   if args.extra_ids:
     extra = [i for group in json.load(open(args.extra_ids)) for i in group]
