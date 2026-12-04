@@ -1,0 +1,60 @@
+{
+ "reviewer": "Claude (model-assisted triage of the B7 pilot queue, 2026-12-04); human spot-check pending",
+ "scope": "the 32 items queued by the 491-item Gemini pilot (data/kwtfs/v4/audit/gemini_flags_pilot.jsonl)",
+ "fix_gold": {
+  "boolq-train-7104": {
+   "gold": "yes",
+   "reason": "passage: renewed for a fourth season after the third concluded, so more episodes are coming"
+  },
+  "folio-train-1073": {
+   "gold": "Unknown",
+   "reason": "a velvet-finish 999 without rosewood makes the conclusion false and a satin one makes it true; both fit the premises"
+  },
+  "folio-train-1177": {
+   "gold": "Unknown",
+   "reason": "the library case makes the conclusion true and the type-c case makes it false; both fit the premises"
+  },
+  "numglue-train-train-000090": {
+   "gold": "180",
+   "reason": "9 girls x 20 nails (hands and feet) = 180"
+  },
+  "numglue-train-train-002539": {
+   "gold": "0.84",
+   "reason": "0.17 + 0.17 + 0.5 = 0.84"
+  },
+  "svamp-train-chal-663": {
+   "gold": "25",
+   "reason": "Ed had 17 + 20 = 37 before losing 20, so Doug has 37 - 12 = 25"
+  }
+ },
+ "drop": {
+  "aqua-train-73787": "no correct option: (3d + 1.5d) / 2 = 2.25d is not listed",
+  "boolq-train-1388": "passage supports both answers",
+  "boolq-train-5861": "passage says they do not resume a relationship; the key reflects outside knowledge",
+  "commonsenseqa-commonsenseqa-621cb13dac2f133d73b129f7023b7e0f": "several options fit",
+  "commonsenseqa-commonsenseqa-e9b7c8f08faef65e61e1b118876e3e43": "keyed option is ungrammatical; 'excellent' fits",
+  "folio-train-170": "'can be naughty' does not settle 'not always naughty'; the key is not entailed",
+  "folio-train-687": "'this weekend' is not in the premises",
+  "hellaswag-train-2954": "no ending is clearly most likely",
+  "logiqa-train-train-2368": "translation makes the question ambiguous",
+  "logiqa-train-train-6241": "title choice is ambiguous; another option fits the text better",
+  "mawps-train-mawps__vGSXJ80IdjOZR1A9": "question is garbled; the key 0 does not answer it",
+  "numglue-train-train-000004": "key assumes thousands ('40') for a question asking dollars",
+  "openbookqa-openbookqa-7-674": "more than one option is true of living animals",
+  "piqa-train-14434": "neither solution clearly trims paper",
+  "proofwriter-train-AttNeg-OWA-D0-3059": "logically False by contraposition; the key follows ProofWriter's forward-chaining convention",
+  "quartz-train-QRQA-10005-4-flip": "corrupted flip: same text as its twin with the opposite key",
+  "quartz-train-QRQA-10289-5-flip": "corrupted flip: the key contradicts the stated relation",
+  "siqa-train-10869": "two options fit",
+  "winogrande-train-14689": "corrupted twin: same sentence as winogrande-train-14688 with the opposite key"
+ },
+ "keep": {
+  "boolq-train-6321": "$100 is the highest note issued since 1969",
+  "commonsenseqa-commonsenseqa-5b5d6ada7f59d1f4c79f340120e3cb52": "tearooms originated in England",
+  "folio-train-1061": "Modus Ponens is in inductive or deductive reasoning; either way the conclusion is false",
+  "folio-train-153": "FOLIO reads 'either cars or vans' as exclusive",
+  "logiqa-train-train-1377": "translated text; the key is defensible",
+  "numglue-train-train-001506": "the lighter plane flies faster",
+  "strategyqa-train-80e1855030cd5c8f136a": "StrategyQA label kept; defensible"
+ }
+}
