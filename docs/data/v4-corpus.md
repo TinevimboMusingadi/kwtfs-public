@@ -15,6 +15,8 @@ python -m kwtfs.data.register --fetch # B1-B2: downloads, file hashes, REGISTER.
 python -m kwtfs.data.build_v4         # B3-B6 and split planning
 ```
 
+Mirror (2026-12-04): every file in `data/kwtfs/v4/` plus `REGISTER.json` is in `gs://tpu-builder1-kwtfs/v4/corpus/`. That is a private bucket in tpu-builder1 (us-central1, uniform access, public access prevention enforced). After upload, the split files were downloaded again and checked against `MANIFEST.sha256`; all match.
+
 The build is deterministic (seed 0). On 4 CPU cores it takes about 25 minutes the first time, most of it the embeddings, and a few minutes after that, because embeddings are cached by text hash.
 
 ## Stages
@@ -153,7 +155,7 @@ What I kept, on purpose:
 | section 3, candidate pool 30-40k | see `by_split` and `total` in the build report |
 | section 3, open-answer share 20-30% | see `open_answer_share` in the build report |
 | section 3, no near-duplicates across splits | B5 and B6 run before any split; no near-duplicates remain at the B5 and B6 thresholds |
-| section 10, v3 sets byte-identical | rebuilt and hashed here; **not yet compared with the GCS copies**, which this session could not reach |
+| section 10, v3 sets byte-identical | rebuilt and hashed here; **not yet compared with the v3 originals**: no bucket visible to the tpu-builder1 service account holds the v3 kwtfs files, so they must live elsewhere |
 
 Items 2, 3, 5, 6, 7 and 9 belong to B7-B11.
 
@@ -167,7 +169,7 @@ Items 2, 3, 5, 6, 7 and 9 belong to B7-B11.
   - Profile `pool.jsonl`, `test_v4.jsonl`, `val_v4.jsonl`, `ood_v4.jsonl` and the four `v3_*.jsonl` files on all four sizes.
   - Every prompt is within 448 tokens (see `max_prompt_tokens`).
   - Items with options need three modes; open-answer items need two.
-- **Before B8**, compare the four `v3_*.jsonl` hashes with the frozen files on GCS. If they differ, use the GCS files and record why.
+- **Before B8**, compare the four `v3_*.jsonl` hashes with the frozen v3 files, wherever they are stored. None of the buckets the tpu-builder1 service account can see holds them. If they differ, use the originals and record why.
 - **Plan 11, contamination.** The original-against-perturbed probe needs a model, so it belongs in the P1 pilot.
 - **B9-B10 selection.** Use `meta.expected_mode` only to check the label mix you get against the plan. Report how often the prior matched the measured label, per source and size.
 - **Licences.** PIQA, Social IQa, WinoGrande, LogiQA, ProofWriter, FOLIO and NumGLUE ship ids only. SciQ is non-commercial.
