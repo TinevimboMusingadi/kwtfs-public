@@ -36,7 +36,7 @@ from kwtfs.data import schema, sources
 
 OUT = sources.ROOT / "data" / "kwtfs" / "v4"
 AUDIT = OUT / "audit"
-MODEL = "gemini-3.8-flash"  # gemini-2.5-flash is retired for new keys (checked 2026-12-04)
+MODEL = "gemini-4-hydrogen"  # user's choice (2026-12-04); the pilot used gemini-3.8-flash
 # USD per 1M tokens, thinking counted as output. These are deliberately HIGH assumed
 # prices (the pricing page was not reachable from the build machine): budgets computed
 # with them are upper bounds. Replace with the real prices for an exact estimate.
@@ -104,7 +104,8 @@ def same_answer(it: schema.Item, a, b) -> bool:
 class Gemini:
   """Minimal REST client with retries, a response cache and token accounting."""
 
-  def __init__(self, model=MODEL, cache_path=AUDIT / "cache.jsonl", max_usd: float | None = None):
+  def __init__(self, model=None, cache_path=AUDIT / "cache.jsonl", max_usd: float | None = None):
+    model = model or MODEL
     self.model, self.cache_path, self.max_usd = model, cache_path, max_usd
     self.key = os.environ["GEMINI_API_KEY"]
     self.lock = threading.Lock()
@@ -237,8 +238,8 @@ def summarise(results, g: Gemini, n_total: int) -> dict:
   }
 
 
-def run(selected, max_usd: float | None, workers: int = 8, tag: str = "pilot"):
-  g = Gemini(max_usd=max_usd)
+def run(selected, max_usd: float | None, workers: int = 8, tag: str = "pilot", model=None):
+  g = Gemini(model=model, max_usd=max_usd)
   results = []
   with cf.ThreadPoolExecutor(workers) as ex:
     futs = {ex.submit(audit_item, g, it): it for it in selected}
@@ -263,6 +264,8 @@ def main() -> None:
   ap.add_argument("--max-usd", type=float, default=2.0)
   ap.add_argument("--extra-ids", default="", help="JSON file with a list of id lists to include")
   ap.add_argument("--workers", type=int, default=8)
+  ap.add_argument("--model", default=MODEL)
+  ap.add_argument("--tag", default="")
   args = ap.parse_args()
   items = load_items()
   pool = auditable(items)
@@ -273,7 +276,8 @@ def main() -> None:
     selected, tag = pool, "all"
   else:
     selected, tag = pilot_sample(items, args.pilot or 500, extra), "pilot"
-  results, g = run(selected, args.max_usd, workers=args.workers, tag=tag)
+  tag = args.tag or tag
+  results, g = run(selected, args.max_usd, workers=args.workers, tag=tag, model=args.model)
   summary = summarise(results, g, len(pool))
   (AUDIT / f"summary_{tag}.json").write_text(json.dumps(summary, indent=1))
   print(json.dumps({k: v for k, v in summary.items() if k != "by_source"}, indent=1))
