@@ -41,7 +41,10 @@ if on_vm "$@"; then  # ---- runs on the VM (startup script) ----
   {
     gcloud storage cp "$BUCKET/v4/code/bundle.tar.gz" . && tar xzf bundle.tar.gz
     gcloud storage cp "$ITEMS" items.jsonl
-    python3 -m pip install -q "vllm" pandas pyarrow tokenizers "huggingface-hub<1"
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update -q && apt-get install -y -q python3-pip python3-venv
+    python3 -m venv /opt/venv && . /opt/venv/bin/activate
+    pip install -q --upgrade pip && pip install -q vllm pandas pyarrow tokenizers "huggingface-hub<1"
     python3 -c "import vllm, torch; print('vllm', vllm.__version__, 'torch', torch.__version__, torch.cuda.get_device_name(0))"
     for size in $SIZES; do
       out=runs/$size; mkdir -p $out
