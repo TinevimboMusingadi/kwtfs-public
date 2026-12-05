@@ -71,7 +71,7 @@ case "${1:-}" in
       --image-family="$IMAGE_FAMILY" --image-project=deeplearning-platform-release \
       --scopes=cloud-platform --labels=kwtfs=1 \
       --metadata=install-nvidia-driver=True,kwtfs-bucket="$BUCKET",kwtfs-items="$ITEMS",kwtfs-sizes="$SIZES",kwtfs-run="$RUN",kwtfs-dtype="$DTYPE",kwtfs-deadline=$(( $(date +%s) + HOURS * 3600 )) \
-      --metadata-from-file=startup-script="$0"
+      --metadata-from-file=startup-script="$0" || exit 1  # e.g. ZONE_RESOURCE_POOL_EXHAUSTED
     echo "run $RUN -> $BUCKET/v4/profiles/$RUN/" ;;
   status) gcloud compute instances list --project="$PROJECT" --filter="labels.kwtfs=1" ;;
   # status lists every kwtfs VM in every zone
