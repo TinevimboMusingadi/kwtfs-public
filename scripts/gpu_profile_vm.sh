@@ -9,7 +9,8 @@
 # The VM runs the sizes one after another, writes runs/<size>/profile.jsonl to
 # $BUCKET/v4/profiles/<run>/<size>/, and deletes itself when the queue finishes, on
 # any error, or at the deadline (max_hours, default 6), whichever comes first.
-# A preempted spot VM simply stops; re-running `create` resumes from GCS.
+# A preempted spot VM is deleted (no stopped disk left billing); re-running `create`
+# resumes from the profile already on GCS.
 # Cost (spot, us-central1, assumed): T4 ~$0.12/h + n1-standard-8 ~$0.08/h ~ $0.20/h;
 # one L4 on g2-standard-8 ~$0.30/h (KWTFS_GPU_MACHINE / _ACCEL / _DTYPE to switch).
 set -uo pipefail
@@ -34,7 +35,7 @@ if on_vm "$@"; then  # ---- runs on the VM (startup script) ----
   VMNAME=$(curl -s -H "Metadata-Flavor: Google" http://metadata.google.internal/computeMetadata/v1/instance/name)
   W=/opt/kwtfs; mkdir -p $W; cd $W; log=$W/console.log
   bye() { echo "$(date -u +%FT%TZ) deleting VM: $1" >> $log
-          gcloud storage cp $log "$BUCKET/v4/profiles/$RUN/console.log" >/dev/null 2>&1
+          gcloud storage cp $log "$BUCKET/v4/profiles/$RUN/console-$VMNAME.log" >/dev/null 2>&1
           gcloud compute instances delete "$VMNAME" --zone="$VMZONE" --quiet; }
   ( while [ "$(date +%s)" -lt "$DEADLINE" ]; do sleep 60; done; bye "deadline" ) &
   trap 'bye "error on line $LINENO"' ERR
@@ -65,7 +66,7 @@ case "${1:-}" in
     gcloud storage cp /tmp/kwtfs-bundle.tar.gz "$BUCKET/v4/code/bundle.tar.gz"
     gcloud compute instances create "$NAME" --project="$PROJECT" --zone="$ZONE" \
       --machine-type="$MACHINE" --accelerator=type="$ACCEL",count=1 \
-      --provisioning-model=SPOT --instance-termination-action=STOP \
+      --provisioning-model=SPOT --instance-termination-action=DELETE \
       --maintenance-policy=TERMINATE --boot-disk-size=100GB \
       --image-family="$IMAGE_FAMILY" --image-project=deeplearning-platform-release \
       --scopes=cloud-platform --labels=kwtfs=1 \
@@ -74,7 +75,7 @@ case "${1:-}" in
     echo "run $RUN -> $BUCKET/v4/profiles/$RUN/" ;;
   status) gcloud compute instances list --project="$PROJECT" --filter="labels.kwtfs=1" ;;
   # status lists every kwtfs VM in every zone
-  logs) gcloud storage cat "$BUCKET/v4/profiles/*/console.log" 2>/dev/null | tail -50 ;;
+  logs) gcloud storage cat "$BUCKET/v4/profiles/*/console*.log" 2>/dev/null | tail -50 ;;
   delete) gcloud compute instances delete "$NAME" --zone="$ZONE" --project="$PROJECT" --quiet ;;
   *) sed -n 2,13p "$0" ;;
 esac
