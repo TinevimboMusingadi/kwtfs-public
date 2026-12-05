@@ -1,0 +1,258 @@
+{
+ "policy": "(set on the hand checks recorded in docs/data/audit_v4.md):\n- bev-decision: labels record real outcomes, so flags stand (kept, as in v3);\n- KEY verdict: kept;\n- SOLVER, BOTH or NEITHER: dropped. The \"item is suspect\" call held on 28 of 30\n  hand-checked SOLVER verdicts, but the solver's own answer was clearly right in\n  only about 7 of them, so no key is rewritten from a model answer;\n- hand-triaged items: the hand decision (fix, drop or keep) applies.",
+ "rows_after_audit": {
+  "pool": 32837,
+  "test_v4": 1412,
+  "val_v4": 543,
+  "ood_v4": 3804
+ },
+ "total_after_audit": 38596,
+ "actions": {
+  "drop": 1341,
+  "keep": 632,
+  "fix": 6
+ },
+ "by_source": {
+  "aqua_rat": {
+   "audited": 973,
+   "drop": 56,
+   "queued": 57,
+   "keep": 1,
+   "estimated_error_rate": 0.0576,
+   "wilson_95": [
+    0.0446,
+    0.074
+   ]
+  },
+  "arc": {
+   "audited": 699,
+   "drop": 9,
+   "queued": 11,
+   "keep": 2,
+   "estimated_error_rate": 0.0129,
+   "wilson_95": [
+    0.0068,
+    0.0243
+   ]
+  },
+  "bev-decision": {
+   "audited": 3711,
+   "keep": 501,
+   "queued": 501,
+   "estimated_error_rate": 0.0,
+   "wilson_95": [
+    0.0,
+    0.001
+   ]
+  },
+  "boolq": {
+   "audited": 1745,
+   "drop": 162,
+   "queued": 179,
+   "keep": 16,
+   "fix": 1,
+   "estimated_error_rate": 0.0934,
+   "wilson_95": [
+    0.0806,
+    0.108
+   ]
+  },
+  "commonsenseqa": {
+   "audited": 753,
+   "drop": 85,
+   "queued": 90,
+   "keep": 5,
+   "estimated_error_rate": 0.1129,
+   "wilson_95": [
+    0.0922,
+    0.1375
+   ]
+  },
+  "folio": {
+   "audited": 1001,
+   "drop": 180,
+   "queued": 193,
+   "keep": 11,
+   "fix": 2,
+   "estimated_error_rate": 0.1818,
+   "wilson_95": [
+    0.1592,
+    0.2069
+   ]
+  },
+  "gsm8k": {
+   "audited": 2635,
+   "drop": 51,
+   "queued": 53,
+   "keep": 2,
+   "estimated_error_rate": 0.0194,
+   "wilson_95": [
+    0.0148,
+    0.0254
+   ]
+  },
+  "hellaswag": {
+   "audited": 1000,
+   "keep": 16,
+   "queued": 32,
+   "drop": 16,
+   "estimated_error_rate": 0.016,
+   "wilson_95": [
+    0.0099,
+    0.0258
+   ]
+  },
+  "logiqa": {
+   "audited": 1500,
+   "drop": 211,
+   "queued": 251,
+   "keep": 40,
+   "estimated_error_rate": 0.1407,
+   "wilson_95": [
+    0.124,
+    0.1592
+   ]
+  },
+  "math": {
+   "audited": 2460,
+   "keep": 1,
+   "queued": 2,
+   "drop": 1,
+   "estimated_error_rate": 0.0004,
+   "wilson_95": [
+    0.0001,
+    0.0023
+   ]
+  },
+  "mawps": {
+   "audited": 1086,
+   "drop": 27,
+   "queued": 27,
+   "estimated_error_rate": 0.0249,
+   "wilson_95": [
+    0.0171,
+    0.0359
+   ]
+  },
+  "numglue": {
+   "audited": 1483,
+   "drop": 93,
+   "queued": 97,
+   "fix": 2,
+   "keep": 2,
+   "estimated_error_rate": 0.0641,
+   "wilson_95": [
+    0.0527,
+    0.0777
+   ]
+  },
+  "openbookqa": {
+   "audited": 749,
+   "drop": 11,
+   "queued": 15,
+   "keep": 4,
+   "estimated_error_rate": 0.0147,
+   "wilson_95": [
+    0.0082,
+    0.0261
+   ]
+  },
+  "piqa": {
+   "audited": 1000,
+   "drop": 20,
+   "queued": 21,
+   "keep": 1,
+   "estimated_error_rate": 0.02,
+   "wilson_95": [
+    0.013,
+    0.0307
+   ]
+  },
+  "proofwriter": {
+   "audited": 2200,
+   "drop": 73,
+   "queued": 75,
+   "keep": 2,
+   "estimated_error_rate": 0.0332,
+   "wilson_95": [
+    0.0265,
+    0.0415
+   ]
+  },
+  "quartz": {
+   "audited": 1000,
+   "drop": 40,
+   "queued": 41,
+   "keep": 1,
+   "estimated_error_rate": 0.04,
+   "wilson_95": [
+    0.0295,
+    0.054
+   ]
+  },
+  "sciq": {
+   "audited": 1000,
+   "drop": 24,
+   "queued": 24,
+   "estimated_error_rate": 0.024,
+   "wilson_95": [
+    0.0162,
+    0.0355
+   ]
+  },
+  "siqa": {
+   "audited": 1000,
+   "drop": 103,
+   "queued": 108,
+   "keep": 5,
+   "estimated_error_rate": 0.103,
+   "wilson_95": [
+    0.0857,
+    0.1234
+   ]
+  },
+  "strategyqa": {
+   "audited": 1601,
+   "drop": 138,
+   "queued": 159,
+   "keep": 21,
+   "estimated_error_rate": 0.0862,
+   "wilson_95": [
+    0.0734,
+    0.101
+   ]
+  },
+  "svamp": {
+   "audited": 691,
+   "drop": 15,
+   "queued": 16,
+   "fix": 1,
+   "estimated_error_rate": 0.0232,
+   "wilson_95": [
+    0.0143,
+    0.0373
+   ]
+  },
+  "winogrande": {
+   "audited": 1500,
+   "drop": 26,
+   "queued": 27,
+   "keep": 1,
+   "estimated_error_rate": 0.0173,
+   "wilson_95": [
+    0.0119,
+    0.0253
+   ]
+  }
+ },
+ "manifest": {
+  "pool.jsonl": "5312473ba2e38b17556be01639935a8ef874db86e0d2c13c17a8c1a43083c6f3",
+  "test_v4.jsonl": "9c9b3902191fa93031914051ea1dd5b900090023c9e1427ae92127a71ad15248",
+  "val_v4.jsonl": "6176b7049bad9d55f2741a774a13440ef7d75d5cedc4112d579e3e7be5789731",
+  "ood_v4.jsonl": "ba626a7a2886fd23fe4e5393d01369d0fd4aee45cc4f36abbed97b72d0db5301",
+  "v3_test.jsonl": "ff71759f270689a1d1f65204f3b8a47deb174fc2caf4d03d3753e1deb5b27d74",
+  "v3_val.jsonl": "0afdae164f31aa3c47195b1fbc5f9043f5c161a09a8c5757ac845183ddc2b6ba",
+  "v3_ood.jsonl": "ba860f89507359d31680a741c6c037bb844210ded683114bb03705830cd90b99",
+  "v3_ood_hard.jsonl": "e859c3594b2c322a7220316221eed23f796fdd8b648b93743f42e648f45e219a"
+ }
+}
