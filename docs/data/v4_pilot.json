@@ -1,0 +1,747 @@
+{
+ "lambda": 0.0005,
+ "ambiguous_margin": 0.05,
+ "sizes": {
+  "0.6B": {
+   "items": 800,
+   "accuracy": {
+    "jev": 0.4571,
+    "direct": 0.3322,
+    "cot": 0.5657
+   },
+   "mean_tokens": {
+    "jev": 1.0,
+    "direct": 14.8,
+    "cot": 85.4
+   },
+   "label_share": {
+    "jev": 0.296,
+    "direct": 0.284,
+    "cot": 0.42
+   },
+   "class_share": {
+    "ambiguous": 0.278,
+    "cot-clear": 0.388,
+    "fast-clear": 0.335
+   },
+   "topped_up_share": 0.586,
+   "by_source": {
+    "aqua_rat": {
+     "cot-clear": 9,
+     "fast-clear": 9,
+     "ambiguous": 4
+    },
+    "arc": {
+     "fast-clear": 17,
+     "ambiguous": 17,
+     "cot-clear": 9
+    },
+    "bev-decision": {
+     "ambiguous": 25,
+     "fast-clear": 26,
+     "cot-clear": 15
+    },
+    "boolq": {
+     "ambiguous": 10,
+     "fast-clear": 3,
+     "cot-clear": 3
+    },
+    "commonsenseqa": {
+     "ambiguous": 11,
+     "fast-clear": 5,
+     "cot-clear": 12
+    },
+    "folio": {
+     "ambiguous": 4,
+     "cot-clear": 7,
+     "fast-clear": 4
+    },
+    "gen-arith": {
+     "cot-clear": 12,
+     "ambiguous": 1,
+     "fast-clear": 2
+    },
+    "gen-compare": {
+     "ambiguous": 3,
+     "fast-clear": 9,
+     "cot-clear": 3
+    },
+    "gen-count": {
+     "fast-clear": 8,
+     "cot-clear": 3,
+     "ambiguous": 4
+    },
+    "gen-date": {
+     "fast-clear": 6,
+     "cot-clear": 7,
+     "ambiguous": 2
+    },
+    "gen-logicgrid": {
+     "ambiguous": 3,
+     "fast-clear": 6,
+     "cot-clear": 6
+    },
+    "gen-multicompare": {
+     "fast-clear": 6,
+     "cot-clear": 4,
+     "ambiguous": 5
+    },
+    "gen-sort": {
+     "fast-clear": 6,
+     "cot-clear": 7,
+     "ambiguous": 2
+    },
+    "gen-tracking": {
+     "fast-clear": 11,
+     "cot-clear": 3,
+     "ambiguous": 1
+    },
+    "gen-units": {
+     "cot-clear": 7,
+     "fast-clear": 7,
+     "ambiguous": 1
+    },
+    "gsm8k": {
+     "cot-clear": 33,
+     "fast-clear": 16,
+     "ambiguous": 10
+    },
+    "hellaswag": {
+     "cot-clear": 4,
+     "fast-clear": 7,
+     "ambiguous": 4
+    },
+    "logiqa": {
+     "ambiguous": 7,
+     "fast-clear": 5,
+     "cot-clear": 3
+    },
+    "math": {
+     "cot-clear": 10,
+     "ambiguous": 1,
+     "fast-clear": 4
+    },
+    "mawps": {
+     "cot-clear": 14,
+     "ambiguous": 1
+    },
+    "numglue": {
+     "fast-clear": 4,
+     "cot-clear": 9,
+     "ambiguous": 2
+    },
+    "openbookqa": {
+     "fast-clear": 12,
+     "ambiguous": 8,
+     "cot-clear": 6
+    },
+    "piqa": {
+     "ambiguous": 7,
+     "fast-clear": 6,
+     "cot-clear": 2
+    },
+    "proc-arith": {
+     "cot-clear": 31,
+     "ambiguous": 17,
+     "fast-clear": 17
+    },
+    "proc-compare": {
+     "fast-clear": 16,
+     "cot-clear": 26,
+     "ambiguous": 23
+    },
+    "proc-rubric": {
+     "ambiguous": 18,
+     "cot-clear": 40,
+     "fast-clear": 7
+    },
+    "proofwriter": {
+     "fast-clear": 10,
+     "cot-clear": 5
+    },
+    "quartz": {
+     "ambiguous": 10,
+     "fast-clear": 5
+    },
+    "sciq": {
+     "fast-clear": 5,
+     "ambiguous": 9,
+     "cot-clear": 1
+    },
+    "siqa": {
+     "ambiguous": 5,
+     "fast-clear": 4,
+     "cot-clear": 6
+    },
+    "strategyqa": {
+     "fast-clear": 11,
+     "ambiguous": 2,
+     "cot-clear": 2
+    },
+    "svamp": {
+     "cot-clear": 11,
+     "fast-clear": 2,
+     "ambiguous": 2
+    },
+    "winogrande": {
+     "fast-clear": 12,
+     "ambiguous": 3
+    }
+   },
+   "items_per_second": 6.2,
+   "full_run_hours": 1.81,
+   "full_run_usd": 0.54
+  },
+  "1.7B": {
+   "items": 800,
+   "accuracy": {
+    "jev": 0.5757,
+    "direct": 0.4713,
+    "cot": 0.7335
+   },
+   "mean_tokens": {
+    "jev": 1.0,
+    "direct": 5.6,
+    "cot": 97.4
+   },
+   "label_share": {
+    "jev": 0.461,
+    "direct": 0.198,
+    "cot": 0.341
+   },
+   "class_share": {
+    "ambiguous": 0.507,
+    "cot-clear": 0.325,
+    "fast-clear": 0.168
+   },
+   "topped_up_share": 0.64,
+   "by_source": {
+    "aqua_rat": {
+     "fast-clear": 9,
+     "cot-clear": 7,
+     "ambiguous": 6
+    },
+    "arc": {
+     "ambiguous": 40,
+     "cot-clear": 3
+    },
+    "bev-decision": {
+     "ambiguous": 36,
+     "cot-clear": 11,
+     "fast-clear": 19
+    },
+    "boolq": {
+     "ambiguous": 13,
+     "cot-clear": 1,
+     "fast-clear": 2
+    },
+    "commonsenseqa": {
+     "ambiguous": 25,
+     "fast-clear": 2,
+     "cot-clear": 1
+    },
+    "folio": {
+     "ambiguous": 6,
+     "fast-clear": 7,
+     "cot-clear": 2
+    },
+    "gen-arith": {
+     "cot-clear": 10,
+     "fast-clear": 3,
+     "ambiguous": 2
+    },
+    "gen-compare": {
+     "ambiguous": 13,
+     "fast-clear": 2
+    },
+    "gen-count": {
+     "fast-clear": 4,
+     "cot-clear": 9,
+     "ambiguous": 2
+    },
+    "gen-date": {
+     "cot-clear": 7,
+     "ambiguous": 4,
+     "fast-clear": 4
+    },
+    "gen-logicgrid": {
+     "ambiguous": 9,
+     "cot-clear": 4,
+     "fast-clear": 2
+    },
+    "gen-multicompare": {
+     "cot-clear": 8,
+     "ambiguous": 5,
+     "fast-clear": 2
+    },
+    "gen-sort": {
+     "cot-clear": 8,
+     "ambiguous": 6,
+     "fast-clear": 1
+    },
+    "gen-tracking": {
+     "cot-clear": 4,
+     "ambiguous": 8,
+     "fast-clear": 3
+    },
+    "gen-units": {
+     "ambiguous": 10,
+     "cot-clear": 5
+    },
+    "gsm8k": {
+     "cot-clear": 44,
+     "fast-clear": 9,
+     "ambiguous": 6
+    },
+    "hellaswag": {
+     "ambiguous": 6,
+     "cot-clear": 2,
+     "fast-clear": 7
+    },
+    "logiqa": {
+     "ambiguous": 12,
+     "cot-clear": 2,
+     "fast-clear": 1
+    },
+    "math": {
+     "cot-clear": 12,
+     "fast-clear": 3
+    },
+    "mawps": {
+     "cot-clear": 9,
+     "ambiguous": 5,
+     "fast-clear": 1
+    },
+    "numglue": {
+     "cot-clear": 9,
+     "ambiguous": 5,
+     "fast-clear": 1
+    },
+    "openbookqa": {
+     "ambiguous": 19,
+     "fast-clear": 4,
+     "cot-clear": 3
+    },
+    "piqa": {
+     "ambiguous": 8,
+     "cot-clear": 1,
+     "fast-clear": 6
+    },
+    "proc-arith": {
+     "ambiguous": 21,
+     "cot-clear": 39,
+     "fast-clear": 5
+    },
+    "proc-compare": {
+     "ambiguous": 63,
+     "cot-clear": 2
+    },
+    "proc-rubric": {
+     "ambiguous": 17,
+     "cot-clear": 38,
+     "fast-clear": 10
+    },
+    "proofwriter": {
+     "ambiguous": 4,
+     "cot-clear": 3,
+     "fast-clear": 8
+    },
+    "quartz": {
+     "ambiguous": 11,
+     "cot-clear": 3,
+     "fast-clear": 1
+    },
+    "sciq": {
+     "fast-clear": 1,
+     "ambiguous": 13,
+     "cot-clear": 1
+    },
+    "siqa": {
+     "ambiguous": 8,
+     "fast-clear": 5,
+     "cot-clear": 2
+    },
+    "strategyqa": {
+     "ambiguous": 8,
+     "fast-clear": 6,
+     "cot-clear": 1
+    },
+    "svamp": {
+     "cot-clear": 9,
+     "ambiguous": 5,
+     "fast-clear": 1
+    },
+    "winogrande": {
+     "ambiguous": 10,
+     "fast-clear": 5
+    }
+   },
+   "items_per_second": 3.98,
+   "full_run_hours": 2.83,
+   "full_run_usd": 0.85
+  },
+  "4B": {
+   "items": 800,
+   "accuracy": {
+    "jev": 0.6568,
+    "direct": 0.5845,
+    "cot": 0.8435
+   },
+   "mean_tokens": {
+    "jev": 1.0,
+    "direct": 7.9,
+    "cot": 81.8
+   },
+   "label_share": {
+    "jev": 0.482,
+    "direct": 0.182,
+    "cot": 0.335
+   },
+   "class_share": {
+    "ambiguous": 0.618,
+    "cot-clear": 0.32,
+    "fast-clear": 0.062
+   },
+   "topped_up_share": 0.674,
+   "by_source": {
+    "aqua_rat": {
+     "fast-clear": 5,
+     "ambiguous": 8,
+     "cot-clear": 9
+    },
+    "arc": {
+     "ambiguous": 40,
+     "cot-clear": 3
+    },
+    "bev-decision": {
+     "ambiguous": 44,
+     "cot-clear": 12,
+     "fast-clear": 10
+    },
+    "boolq": {
+     "ambiguous": 16
+    },
+    "commonsenseqa": {
+     "ambiguous": 27,
+     "fast-clear": 1
+    },
+    "folio": {
+     "cot-clear": 4,
+     "ambiguous": 11
+    },
+    "gen-arith": {
+     "fast-clear": 1,
+     "cot-clear": 12,
+     "ambiguous": 2
+    },
+    "gen-compare": {
+     "ambiguous": 14,
+     "cot-clear": 1
+    },
+    "gen-count": {
+     "ambiguous": 8,
+     "cot-clear": 7
+    },
+    "gen-date": {
+     "cot-clear": 6,
+     "fast-clear": 2,
+     "ambiguous": 7
+    },
+    "gen-logicgrid": {
+     "ambiguous": 11,
+     "cot-clear": 2,
+     "fast-clear": 2
+    },
+    "gen-multicompare": {
+     "cot-clear": 9,
+     "ambiguous": 6
+    },
+    "gen-sort": {
+     "ambiguous": 3,
+     "cot-clear": 12
+    },
+    "gen-tracking": {
+     "cot-clear": 9,
+     "ambiguous": 4,
+     "fast-clear": 2
+    },
+    "gen-units": {
+     "ambiguous": 13,
+     "cot-clear": 2
+    },
+    "gsm8k": {
+     "cot-clear": 46,
+     "fast-clear": 8,
+     "ambiguous": 5
+    },
+    "hellaswag": {
+     "ambiguous": 13,
+     "fast-clear": 2
+    },
+    "logiqa": {
+     "ambiguous": 13,
+     "fast-clear": 1,
+     "cot-clear": 1
+    },
+    "math": {
+     "ambiguous": 1,
+     "cot-clear": 10,
+     "fast-clear": 4
+    },
+    "mawps": {
+     "cot-clear": 11,
+     "ambiguous": 4
+    },
+    "numglue": {
+     "ambiguous": 10,
+     "cot-clear": 5
+    },
+    "openbookqa": {
+     "ambiguous": 22,
+     "cot-clear": 3,
+     "fast-clear": 1
+    },
+    "piqa": {
+     "ambiguous": 9,
+     "cot-clear": 4,
+     "fast-clear": 2
+    },
+    "proc-arith": {
+     "ambiguous": 31,
+     "cot-clear": 31,
+     "fast-clear": 3
+    },
+    "proc-compare": {
+     "ambiguous": 57,
+     "cot-clear": 5,
+     "fast-clear": 3
+    },
+    "proc-rubric": {
+     "ambiguous": 31,
+     "cot-clear": 34
+    },
+    "proofwriter": {
+     "fast-clear": 2,
+     "ambiguous": 7,
+     "cot-clear": 6
+    },
+    "quartz": {
+     "ambiguous": 15
+    },
+    "sciq": {
+     "cot-clear": 1,
+     "ambiguous": 14
+    },
+    "siqa": {
+     "ambiguous": 14,
+     "cot-clear": 1
+    },
+    "strategyqa": {
+     "ambiguous": 12,
+     "fast-clear": 1,
+     "cot-clear": 2
+    },
+    "svamp": {
+     "cot-clear": 4,
+     "ambiguous": 11
+    },
+    "winogrande": {
+     "ambiguous": 11,
+     "cot-clear": 4
+    }
+   },
+   "items_per_second": 2.14,
+   "full_run_hours": 5.26,
+   "full_run_usd": 1.58
+  },
+  "8B": {
+   "items": 800,
+   "accuracy": {
+    "jev": 0.6973,
+    "direct": 0.6109,
+    "cot": 0.8619
+   },
+   "mean_tokens": {
+    "jev": 1.0,
+    "direct": 4.5,
+    "cot": 85.0
+   },
+   "label_share": {
+    "jev": 0.415,
+    "direct": 0.254,
+    "cot": 0.331
+   },
+   "class_share": {
+    "ambiguous": 0.576,
+    "cot-clear": 0.323,
+    "fast-clear": 0.101
+   },
+   "topped_up_share": 0.66,
+   "by_source": {
+    "aqua_rat": {
+     "cot-clear": 7,
+     "fast-clear": 9,
+     "ambiguous": 6
+    },
+    "arc": {
+     "ambiguous": 39,
+     "cot-clear": 3,
+     "fast-clear": 1
+    },
+    "bev-decision": {
+     "ambiguous": 34,
+     "cot-clear": 11,
+     "fast-clear": 21
+    },
+    "boolq": {
+     "ambiguous": 15,
+     "fast-clear": 1
+    },
+    "commonsenseqa": {
+     "ambiguous": 22,
+     "fast-clear": 2,
+     "cot-clear": 4
+    },
+    "folio": {
+     "ambiguous": 11,
+     "fast-clear": 3,
+     "cot-clear": 1
+    },
+    "gen-arith": {
+     "cot-clear": 12,
+     "ambiguous": 2,
+     "fast-clear": 1
+    },
+    "gen-compare": {
+     "ambiguous": 14,
+     "cot-clear": 1
+    },
+    "gen-count": {
+     "ambiguous": 6,
+     "cot-clear": 9
+    },
+    "gen-date": {
+     "cot-clear": 9,
+     "fast-clear": 4,
+     "ambiguous": 2
+    },
+    "gen-logicgrid": {
+     "ambiguous": 10,
+     "fast-clear": 3,
+     "cot-clear": 2
+    },
+    "gen-multicompare": {
+     "cot-clear": 6,
+     "ambiguous": 9
+    },
+    "gen-sort": {
+     "fast-clear": 2,
+     "cot-clear": 13
+    },
+    "gen-tracking": {
+     "cot-clear": 11,
+     "fast-clear": 2,
+     "ambiguous": 2
+    },
+    "gen-units": {
+     "ambiguous": 12,
+     "cot-clear": 3
+    },
+    "gsm8k": {
+     "cot-clear": 47,
+     "fast-clear": 5,
+     "ambiguous": 7
+    },
+    "hellaswag": {
+     "ambiguous": 9,
+     "cot-clear": 1,
+     "fast-clear": 5
+    },
+    "logiqa": {
+     "ambiguous": 14,
+     "fast-clear": 1
+    },
+    "math": {
+     "ambiguous": 2,
+     "cot-clear": 10,
+     "fast-clear": 3
+    },
+    "mawps": {
+     "ambiguous": 10,
+     "cot-clear": 3,
+     "fast-clear": 2
+    },
+    "numglue": {
+     "ambiguous": 11,
+     "cot-clear": 4
+    },
+    "openbookqa": {
+     "ambiguous": 21,
+     "fast-clear": 3,
+     "cot-clear": 2
+    },
+    "piqa": {
+     "ambiguous": 13,
+     "cot-clear": 2
+    },
+    "proc-arith": {
+     "ambiguous": 22,
+     "cot-clear": 43
+    },
+    "proc-compare": {
+     "ambiguous": 65
+    },
+    "proc-rubric": {
+     "ambiguous": 27,
+     "cot-clear": 38
+    },
+    "proofwriter": {
+     "fast-clear": 7,
+     "cot-clear": 4,
+     "ambiguous": 4
+    },
+    "quartz": {
+     "ambiguous": 14,
+     "cot-clear": 1
+    },
+    "sciq": {
+     "ambiguous": 13,
+     "cot-clear": 2
+    },
+    "siqa": {
+     "ambiguous": 12,
+     "fast-clear": 2,
+     "cot-clear": 1
+    },
+    "strategyqa": {
+     "fast-clear": 3,
+     "ambiguous": 11,
+     "cot-clear": 1
+    },
+    "svamp": {
+     "cot-clear": 4,
+     "ambiguous": 11
+    },
+    "winogrande": {
+     "ambiguous": 11,
+     "cot-clear": 3,
+     "fast-clear": 1
+    }
+   },
+   "items_per_second": 1.27,
+   "full_run_hours": 8.86,
+   "full_run_usd": 2.66
+  }
+ },
+ "flips": {
+  "items": 800,
+  "any_label_change": 0.755,
+  "clear_change": 0.279
+ },
+ "full_run": {
+  "items": 40504,
+  "hours_one_gpu": 18.8,
+  "usd": 5.63,
+  "usd_per_hour_assumed": 0.3
+ }
+}
