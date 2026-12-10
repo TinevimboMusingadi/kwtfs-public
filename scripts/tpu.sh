@@ -12,14 +12,16 @@
 #   KWTFS_PROJECT   GCP project id
 #   KWTFS_BUCKET    GCS prefix for code, inputs, logs and outputs, e.g. gs://my-bucket/kwtfs
 # Optional env:
+#   RESUME=1        allow launching into a run that already has logs/out (spot resume)
 #   KWTFS_ZONE      zone (default us-east1-c). `launch` records the zone it used in
 #                   runs/<run>/zone, and the other commands read it back, so a run
 #                   launched by scripts/launch_any.sh is always found in the right zone.
 #   TYPE            accelerator type (default v5litepod-1; RL used v5litepod-4)
-#   VERSION         TPU software version (default v2-alpha-tpuv5-lite)
+#   VERSION         TPU software version (default v2-alpha-tpuv5-lite; v6e: v2-alpha-tpuv6e)
 #   RATE            USD/hour for the whole slice, for the printed cost cap (default 0.50)
 #   MODULE          python module to run (default kwtfs.train.grpo)
 #   INPUT           space-separated local files / gs:// URIs staged to the VM's /opt/kwtfs/in/
+#   SPOT=0          on-demand instead of spot (never preempted; ~4.6x the price for v6e)
 #   NO_HEARTBEAT=1  disable the heartbeat kill switch
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -30,7 +32,7 @@ PROJECT=$KWTFS_PROJECT
 BUCKET=${KWTFS_BUCKET%/}
 TYPE=${TYPE:-v5litepod-1}
 VERSION=${VERSION:-v2-alpha-tpuv5-lite}
-RATE=${RATE:-0.50}  # spot v5e was about $0.49 per chip-hour when this was written
+RATE=${RATE:-0.36}  # spot v5e, us-east1 (billing catalog, 2026-10); v6e is ~$0.58/chip-hour
 SPEND=runs/spend.csv
 
 cmd=${1:-}; shift || true
@@ -48,6 +50,13 @@ case "$cmd" in
 launch)
   hours=${1:-3}; shift || true; [ "${1:-}" = "--" ] && shift
   args="$*"
+  # A run name that already produced logs or outputs is never reused: in v2 a
+  # relaunch overwrote three runs' step logs. Capacity retries (no VM ever ran)
+  # are fine. RESUME=1 deliberately continues a preempted run from its checkpoints.
+  if [ "${RESUME:-0}" != 1 ] && gcloud storage ls "$gcs/logs/" "$gcs/out/" >/dev/null 2>&1; then
+    echo "refusing: $gcs already has logs/ or out/ (pick a new run name, or RESUME=1)" >&2
+    exit 3
+  fi
   deadline=$(awk "BEGIN{printf \"%d\", $(date +%s) + $hours*3600}")
   echo "max cost: $(awk "BEGIN{print $hours*$RATE}") USD ($TYPE in $ZONE, ${hours}h at \$$RATE/h)"
   tmp=$(mktemp -d)
@@ -59,12 +68,17 @@ launch)
   if [ -z "${NO_HEARTBEAT:-}" ]; then
     heartbeat="$gcs/heartbeat"; date +%s | gcloud storage cp - "$heartbeat"
   fi
-  # A failed create (e.g. no spot capacity) exits non-zero here: nothing was started.
+  # Spot creates can return an error (timeout, ALREADY_EXISTS) while the VM keeps
+  # provisioning; then adopt the VM and wait for its gate below instead of leaving
+  # it to boot without a heartbeat. A create with no VM behind it still fails.
   gcloud compute tpus tpu-vm create "$vm" --project="$PROJECT" --zone="$ZONE" \
-    --accelerator-type="$TYPE" --version="$VERSION" --spot --labels=kwtfs=1 \
+    --accelerator-type="$TYPE" --version="$VERSION" $([ "${SPOT:-1}" = 1 ] && echo --spot) --labels=kwtfs=1 \
     --scopes=https://www.googleapis.com/auth/cloud-platform \
     --metadata="kwtfs-name=$vm,kwtfs-zone=$ZONE,kwtfs-project=$PROJECT,kwtfs-deadline=$deadline,kwtfs-gcs=$gcs,kwtfs-heartbeat=$heartbeat,kwtfs-args=$args,kwtfs-module=${MODULE:-kwtfs.train.grpo}" \
-    --metadata-from-file=startup-script=scripts/vm_startup.sh
+    --metadata-from-file=startup-script=scripts/vm_startup.sh \
+  || { st=$(gcloud compute tpus tpu-vm describe "$vm" --zone="$ZONE" --project="$PROJECT" \
+              --format='value(state)' 2>/dev/null); [ -n "$st" ] || exit 1
+       echo "create returned an error but $vm exists in $ZONE ($st); adopting it"; }
   mkdir -p "runs/$run"
   echo "$ZONE" > "$zone_file"
   [ -f "$SPEND" ] || echo "run,type,zone,started_utc,max_hours,rate_usd_h,max_usd" > "$SPEND"
@@ -82,12 +96,15 @@ launch)
 heartbeat)
   [ -n "${NO_HEARTBEAT:-}" ] && { echo "heartbeat disabled"; exit 0; }
   echo "heartbeat for $vm ($ZONE) every 5 min (Ctrl-C stops it; the VM then deletes itself within ~30 min)"
-  # Stop only when the VM is confirmed gone (NOT_FOUND). Ending on a network
-  # blip would let a healthy VM delete itself 30 min later.
+  # Stop only when the VM is confirmed gone (NOT_FOUND) or dead (a preempted spot
+  # VM stays listed as PREEMPTED; it never runs again). Ending on a network blip
+  # would let a healthy VM delete itself 30 min later.
   while true; do
     if ! out=$(gcloud compute tpus tpu-vm describe "$vm" --zone="$ZONE" --project="$PROJECT" \
           --format='value(state)' 2>&1); then
       echo "$out" | grep -q "NOT_FOUND" && break
+    elif [ "$out" = PREEMPTED ] || [ "$out" = TERMINATED ]; then
+      echo "$vm is $out"; break
     fi
     date +%s | gcloud storage cp - "$gcs/heartbeat" >/dev/null 2>&1 || true
     sleep 300

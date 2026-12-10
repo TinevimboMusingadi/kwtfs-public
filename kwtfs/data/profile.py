@@ -28,6 +28,7 @@ import time
 
 from kwtfs import format as fmt
 from kwtfs.data import schema
+from kwtfs.train import grpo as _grpo  # stdlib-only at import time
 
 DIRECT_STEPS, COT_STEPS, THINK_STEPS = 32, 256, 768
 PROMPT_BUCKETS = (256, 512)
@@ -36,7 +37,7 @@ SYSTEM = "You are a careful assistant."
 VOCAB = 151936
 JEV_BATCH = 16  # last-position read-out: memory is the forward pass, not the vocab
 JEV_LOGIT_BYTES = 1e9  # nominal [B, L, VOCAB] f32 budget; real peak is ~2.75x (3e9 asked for 8.26 GB)
-ORDER = ("val", "test", "ood", "audit", "rl", "sft")  # most useful first if preempted
+ORDER = ("val", "test", "ood", "ood_hard", "audit", "rl", "sft")  # most useful first if preempted
 
 _LETTER = re.compile(r"^\s*\(?([A-F])\)?(?=[\s.):,]|$)")
 _ANSWER = re.compile(r"<answer>\s*(.*?)\s*</answer>", re.DOTALL)
@@ -295,7 +296,8 @@ def main() -> None:
   ap.add_argument("--limit", type=int, default=0, help="items per split (smoke)")
   ap.add_argument("--skip-audit", action="store_true")
   ap.add_argument("--random-weights", action="store_true", help="local plumbing test")
-  ap.add_argument("--model", default="qwen3-4b=Qwen/Qwen3-4B")
+  _grpo.add_model_args(ap)
+  ap.add_argument("--lora", help="profile this adapter (e.g. the SFT LoRA: on-policy labels)")
   ap.add_argument("overrides", nargs="*")
   args = ap.parse_args()
 
@@ -321,13 +323,10 @@ def main() -> None:
 
   if args.random_weights:
     grpo._random_weights_patch()  # pylint: disable=protected-access
-  name, hf_id = args.model.split("=")
   # bf16 compute also makes the sampler's KV cache bf16; Tunix defaults to f32,
   # which OOMs Qwen3-4B on one 16 GB v5e chip (15.94G of 15.75G at batch 32).
-  dtype = [] if any(o.startswith("model_config.dtype=") for o in args.overrides) else [
-      "model_config.dtype=bfloat16"]
-  model, tokenizer = grpo.load_model(
-      None, grpo.model_overrides(name, hf_id) + dtype + args.overrides)
+  # Qwen3-8B needs --mesh 4x1 (weights alone fill one 16 GB chip).
+  model, tokenizer = grpo.load_model(args.lora, grpo.stage_overrides(args))
   prof = Profiler(model, tokenizer, args.batch, args.think_batch)
   t0, n_done = time.time(), 0
 

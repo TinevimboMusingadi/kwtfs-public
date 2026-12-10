@@ -17,11 +17,21 @@ cd "$(dirname "$0")/.."
 run=$1; type=$2; rate=$3; hours=$4; module=$5; shift 5; [ "${1:-}" = "--" ] && shift
 zones=${KWTFS_ZONES:-"us-east1-c us-west4-a"}
 for i in $(seq 1 "${TRIES:-30}"); do
-  for z in $zones; do
+  try_zones=$zones
+  for z in $zones; do  # a VM of this run already provisioning somewhere: use only that zone
+    if gcloud compute tpus tpu-vm describe "kwtfs-$run" --zone="$z" --project="$KWTFS_PROJECT" \
+         --format='value(state)' >/dev/null 2>&1; then
+      try_zones=$z; echo "$run: found an existing VM in $z"; break
+    fi
+  done
+  for z in $try_zones; do
     out=$(KWTFS_ZONE=$z TYPE=$type RATE=$rate MODULE=$module bash scripts/tpu.sh launch "$run" "$hours" -- "$@" 2>&1)
     if echo "$out" | grep -q "GUARD_OK: VM"; then
       echo "$run launched in $z (try $i) at $(date -u +%H:%M)"
       exec bash scripts/tpu.sh heartbeat "$run"
+    fi
+    if echo "$out" | grep -q "^refusing:"; then
+      echo "$out" | grep "^refusing:"; exit 3  # never retry into a run that already ran
     fi
     echo "$run $z try $i: $(echo "$out" | grep -oE 'no more capacity|Reservation not found|Quota[^.]*|ERROR[^{]*' | head -1)"
   done

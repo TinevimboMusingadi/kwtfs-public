@@ -1,0 +1,154 @@
+{
+ "model": "gemini-3.8-flash",
+ "prompt_version": "v1",
+ "thinking_budget": 1024,
+ "price_per_million_usd": {
+  "input": 1.0,
+  "output": 8.0
+ },
+ "prices_are": "assumed upper bounds, not quoted",
+ "audited": 491,
+ "api_calls": 527,
+ "tokens": {
+  "input": 66477,
+  "output": 115481,
+  "calls": 527
+ },
+ "usd_spent_this_run": 0.9903,
+ "tokens_per_item": {
+  "input": 135.4,
+  "output": 235.2
+ },
+ "usd_per_item": 0.002017,
+ "auditable_items_total": 29787,
+ "full_run_estimate_usd": 60.08,
+ "queued_total": 32,
+ "by_source": {
+  "aqua_rat": {
+   "audited": 23,
+   "solve_disagree": 2,
+   "unreadable": 0,
+   "queued": 1
+  },
+  "arc": {
+   "audited": 23,
+   "solve_disagree": 0,
+   "unreadable": 0,
+   "queued": 0
+  },
+  "bev-decision": {
+   "audited": 23,
+   "solve_disagree": 1,
+   "unreadable": 0,
+   "queued": 0
+  },
+  "boolq": {
+   "audited": 23,
+   "solve_disagree": 4,
+   "unreadable": 0,
+   "queued": 4
+  },
+  "commonsenseqa": {
+   "audited": 23,
+   "solve_disagree": 3,
+   "unreadable": 0,
+   "queued": 3
+  },
+  "folio": {
+   "audited": 23,
+   "solve_disagree": 6,
+   "unreadable": 0,
+   "queued": 6
+  },
+  "gsm8k": {
+   "audited": 23,
+   "solve_disagree": 0,
+   "unreadable": 0,
+   "queued": 0
+  },
+  "hellaswag": {
+   "audited": 23,
+   "solve_disagree": 2,
+   "unreadable": 0,
+   "queued": 1
+  },
+  "logiqa": {
+   "audited": 23,
+   "solve_disagree": 4,
+   "unreadable": 0,
+   "queued": 3
+  },
+  "math": {
+   "audited": 25,
+   "solve_disagree": 0,
+   "unreadable": 0,
+   "queued": 0
+  },
+  "mawps": {
+   "audited": 23,
+   "solve_disagree": 1,
+   "unreadable": 0,
+   "queued": 1
+  },
+  "numglue": {
+   "audited": 23,
+   "solve_disagree": 4,
+   "unreadable": 0,
+   "queued": 4
+  },
+  "openbookqa": {
+   "audited": 23,
+   "solve_disagree": 1,
+   "unreadable": 0,
+   "queued": 1
+  },
+  "piqa": {
+   "audited": 23,
+   "solve_disagree": 1,
+   "unreadable": 0,
+   "queued": 1
+  },
+  "proofwriter": {
+   "audited": 23,
+   "solve_disagree": 1,
+   "unreadable": 0,
+   "queued": 1
+  },
+  "quartz": {
+   "audited": 27,
+   "solve_disagree": 2,
+   "unreadable": 0,
+   "queued": 2
+  },
+  "sciq": {
+   "audited": 23,
+   "solve_disagree": 0,
+   "unreadable": 0,
+   "queued": 0
+  },
+  "siqa": {
+   "audited": 23,
+   "solve_disagree": 2,
+   "unreadable": 0,
+   "queued": 1
+  },
+  "strategyqa": {
+   "audited": 23,
+   "solve_disagree": 1,
+   "unreadable": 0,
+   "queued": 1
+  },
+  "svamp": {
+   "audited": 23,
+   "solve_disagree": 1,
+   "unreadable": 0,
+   "queued": 1
+  },
+  "winogrande": {
+   "audited": 25,
+   "solve_disagree": 1,
+   "unreadable": 0,
+   "queued": 1
+  }
+ }
+}

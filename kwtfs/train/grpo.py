@@ -15,6 +15,7 @@ Environment variables (the flags below set them):
   KWT_CONFIG      config file name in configs/ or a path (default grpo_4b.yaml)
   KWT_REWARD_OFF, KWT_BETA, KWT_ANNEAL_COMPLETIONS   see kwtfs/rewards.py
   KWT_UTILITIES, KWT_RL_DATA                         see kwtfs/tasks.py
+  KWTFS_MODEL     name=hf_id default for every stage's --model (default qwen3-4b=Qwen/Qwen3-4B)
 """
 
 from __future__ import annotations
@@ -30,6 +31,32 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 DEFAULT_CONFIG = "grpo_4b.yaml"
 
 
+DEFAULT_MODEL = os.environ.get("KWTFS_MODEL", "qwen3-4b=Qwen/Qwen3-4B")
+
+
+def add_model_args(ap) -> None:
+  """--model and --mesh, shared by profiling, prep, SFT and evaluation."""
+  ap.add_argument("--model", default=DEFAULT_MODEL,
+                  help="name=hf_id, e.g. qwen3-8b=Qwen/Qwen3-8B (default $KWTFS_MODEL)")
+  ap.add_argument("--mesh", help="FSDPxTP, e.g. 4x1 to shard the model over 4 chips "
+                  "(a flag because gcloud metadata cannot carry commas)")
+
+
+def mesh_overrides(mesh: str | None) -> list[str]:
+  if not mesh:
+    return []
+  fsdp, tp = mesh.lower().split("x")
+  return [f"model_config.mesh.shape=({int(fsdp)},{int(tp)})"]
+
+
+def stage_overrides(args) -> list[str]:
+  """Model, bf16 compute and mesh overrides for a non-RL stage, then the user's own."""
+  name, hf_id = args.model.split("=")
+  dtype = [] if any(o.startswith("model_config.dtype=") for o in args.overrides) else [
+      "model_config.dtype=bfloat16"]
+  return model_overrides(name, hf_id) + dtype + mesh_overrides(args.mesh) + list(args.overrides)
+
+
 def model_overrides(name: str, hf_id: str) -> list[str]:
   """actor/reference/rollout configs inherit model_config in the Tunix CLI."""
   return [f"model_config.model_name={name}", f"model_config.model_id={hf_id}",
@@ -39,6 +66,10 @@ def model_overrides(name: str, hf_id: str) -> list[str]:
 SMOKE = [
     *model_overrides("qwen3-0.6b", "Qwen/Qwen3-0.6B"),
     "batch_size=2",
+    # the config's micro batches (sized for 4 prompts/step) must divide batch_size
+    "rl_training_config.mini_batch_size=2",
+    "rl_training_config.rollout_micro_batch_size=2",
+    "rl_training_config.compute_logps_micro_batch_size=2",
     "rl_training_config.max_steps=2",
     "grpo_config.num_generations=2",
     "rollout_config.total_generation_steps=48",
@@ -202,6 +233,7 @@ def step_metrics(prompts, completions, rewards, advantages, **kwargs):
   n = max(len(parsed), 1)
   modes = collections.Counter(p.first_mode or "none" for p in parsed)
   row = {
+      "t": round(time.time(), 1),  # wall clock, for step-time / cost estimates
       "reward": float(sum(rewards) / n),
       "valid": sum(p.valid for p in parsed) / n,
       # exact-match logging metric (the reward uses fmt.is_correct)
@@ -274,9 +306,7 @@ def main() -> None:
   out = pathlib.Path(args.out)
   out.mkdir(parents=True, exist_ok=True)
   overrides = (SMOKE if args.smoke else []) + list(args.overrides)
-  if args.mesh:
-    fsdp, tp = args.mesh.split("x")
-    overrides.append(f"model_config.mesh.shape=({fsdp},{tp})")
+  overrides += mesh_overrides(args.mesh)
   if args.random_weights:
     _random_weights_patch()
   pipe = build(overrides)
@@ -298,7 +328,13 @@ def main() -> None:
     return
   engine = pipe.create_rl_engine(tokenizer)
   actor = engine.actor_trainer.model
-  if args.init_lora:
+  # The trainer restores the latest checkpoint when it is built (inside create_rl_engine), so
+  # --init-lora must only seed a fresh run: loading it after a restore would silently reset a
+  # resumed run to the SFT weights.
+  restored = engine.actor_trainer._train_steps  # pylint: disable=protected-access
+  if restored:
+    _log(f"resumed from checkpoint at step {restored}; not loading --init-lora")
+  elif args.init_lora:
     _log(f"init actor from {args.init_lora}: {load_lora(actor, args.init_lora)} tensors")
 
   _log("GRPO training")

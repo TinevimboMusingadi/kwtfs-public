@@ -30,6 +30,7 @@ import numpy as np
 from kwtfs import checks
 from kwtfs import format as fmt
 from kwtfs.data import labels
+from kwtfs.train import grpo as _grpo  # stdlib-only at import time
 
 HEAD_STEPS, DIRECT_STEPS, COT_STEPS = 16, 48, 256
 CACHE = 768 + COT_STEPS + 64
@@ -229,18 +230,19 @@ def main() -> None:
   ap.add_argument("--controls", nargs="+", default=list(fmt.CONTROLS))
   ap.add_argument("--limit", type=int, default=0)
   ap.add_argument("--batch", type=int, default=16)
-  ap.add_argument("--model", default="qwen3-4b=Qwen/Qwen3-4B")
+  _grpo.add_model_args(ap)
   ap.add_argument("--latency", type=int, default=0,
                   help="instead of scoring: time N test items one at a time (batch 1) "
                   "under auto and forced cot, after an untimed warm-up pass")
+  ap.add_argument("--fast", action="store_true",
+                  help="with --latency: also time the one-cache fast path "
+                  "(kwtfs.eval.fastpath) and check its agreement with the batched runner")
   ap.add_argument("overrides", nargs="*")
   args = ap.parse_args()
 
   from kwtfs.train import grpo  # pylint: disable=g-import-not-at-top
 
-  name, hf_id = args.model.split("=")
-  model, tok = grpo.load_model(None, grpo.model_overrides(name, hf_id)
-                               + ["model_config.dtype=bfloat16"] + args.overrides)
+  model, tok = grpo.load_model(None, grpo.stage_overrides(args))
   runs = [kv.split("=", 1) for kv in args.loras] or [("", args.lora)]
   with open(args.items, encoding="utf-8") as handle:
     all_rows = [json.loads(line) for line in handle]
@@ -250,7 +252,20 @@ def main() -> None:
     if args.latency:
       test = [r for r in all_rows if r["split"] == "test"]  # stored grouped by source:
       step = max(1, len(test) // args.latency)              # take every k-th row
-      latency(model, tok, test[::step][:args.latency], pathlib.Path(args.out) / name)
+      sample = test[::step][:args.latency]
+      latency(model, tok, sample, pathlib.Path(args.out) / name)
+      if args.fast:
+        from kwtfs.eval import fastpath  # pylint: disable=g-import-not-at-top
+        import gc  # pylint: disable=g-import-not-at-top
+        gc.collect()
+        dest = pathlib.Path(args.out) / name / "latency_fast.json"
+        rep = {"latency": fastpath.latency(model, tok, sample)}
+        _log(f"{name} fast path latency: {rep['latency']}")
+        dest.write_text(json.dumps(rep, indent=2))  # saved before the parity check
+        gc.collect()
+        rep["parity_auto"] = fastpath.parity(model, tok, sample)
+        _log(f"{name} fast path parity: {rep['parity_auto']}")
+        dest.write_text(json.dumps(rep, indent=2))
       continue
     runner = Runner(model, tok, args.batch)
     out = pathlib.Path(args.out) / name

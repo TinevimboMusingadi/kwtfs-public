@@ -157,26 +157,56 @@ def evaluate(model, H, ids, profiles, idx, items_by_id, lam=labels.LAMBDA) -> di
   return rep
 
 
+def annotate(H: np.ndarray, ids: list[str], profiles: dict, train_idx: set[int],
+             target_ids: set[str], lam: float = labels.LAMBDA, folds: int = 5,
+             seed: int = 0) -> dict[str, dict[str, float]]:
+  """Probe-predicted utilities {mode: p - lam * t} for target items, cross-fitted:
+  each target item is predicted by a probe that never saw it (K folds over the
+  training items; targets outside the training set use the full-data probe)."""
+  rng = np.random.default_rng(seed)
+  tr = np.array(sorted(train_idx))
+  fold_of = dict(zip(tr.tolist(), rng.permutation(len(tr)) % folds))
+  pos = {x: i for i, x in enumerate(ids)}
+  targets = [pos[t] for t in target_ids if t in pos]
+  out: dict[str, dict[str, float]] = {}
+  groups: dict[int, list[int]] = {}
+  for i in targets:
+    groups.setdefault(fold_of.get(i, -1), []).append(i)
+  for f, members in groups.items():
+    model = fit(H, ids, profiles, set(tr.tolist()) if f == -1 else
+                {i for i in tr.tolist() if fold_of[i] != f})
+    pred = predict(model, H[members])
+    for k, i in enumerate(members):
+      out[ids[i]] = {m: round(float(p[k] - lam * t[k]), 4) for m, (p, t) in pred.items()}
+  return out
+
+
 def main() -> None:
   ap = argparse.ArgumentParser()
   sub = ap.add_subparsers(dest="cmd", required=True)
   ex = sub.add_parser("extract")
   ex.add_argument("--items", default="in/items.jsonl")
   ex.add_argument("--out", required=True)
-  ex.add_argument("--model", default="qwen3-4b=Qwen/Qwen3-4B")
+  from kwtfs.train import grpo as _grpo  # pylint: disable=g-import-not-at-top
+  _grpo.add_model_args(ex)
   ex.add_argument("overrides", nargs="*")
   tr = sub.add_parser("train")
   tr.add_argument("--items", default="data/kwtfs/items.jsonl")
   tr.add_argument("--hidden", required=True)
   tr.add_argument("--profile", required=True)
   tr.add_argument("--out", required=True)
+  an = sub.add_parser("annotate", help="write cross-fitted probe utilities into an RL jsonl")
+  an.add_argument("--items", default="data/kwtfs/items.jsonl")
+  an.add_argument("--hidden", required=True)
+  an.add_argument("--profile", required=True)
+  an.add_argument("--rl", required=True, help="labelled RL jsonl to annotate")
+  an.add_argument("--write", required=True)
+  an.add_argument("--folds", type=int, default=5)
   args = ap.parse_args()
 
   if args.cmd == "extract":
     from kwtfs.train import grpo  # pylint: disable=g-import-not-at-top
-    name, hf_id = args.model.split("=")
-    model, tok = grpo.load_model(None, grpo.model_overrides(name, hf_id)
-                                 + ["model_config.dtype=bfloat16"] + args.overrides)
+    model, tok = grpo.load_model(None, grpo.stage_overrides(args))
     items = schema.read(args.items)
     out = pathlib.Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -189,8 +219,19 @@ def main() -> None:
   data = np.load(args.hidden)
   H, ids = data["H"], [str(x) for x in data["ids"]]
   profiles = labels.load_profiles(args.profile)
-  split = [items[x].split for x in ids]
+  split = [items[x].split if x in items else None for x in ids]  # hidden.npz may predate drops
   train_idx = {i for i, s in enumerate(split) if s in ("sft", "rl")}
+  if args.cmd == "annotate":
+    with open(args.rl, encoding="utf-8") as handle:
+      rows = [json.loads(line) for line in handle if line.strip()]
+    u = annotate(H, ids, profiles, train_idx, {r["id"] for r in rows}, folds=args.folds)
+    with open(args.write, "w", encoding="utf-8") as handle:
+      for r in rows:
+        if r["id"] in u:
+          r["utilities"] = u[r["id"]]
+        handle.write(json.dumps(r, ensure_ascii=False) + "\n")
+    print(f"[mode_value] utilities for {len(u)}/{len(rows)} rows -> {args.write}", flush=True)
+    return
   val_idx = {i for i, s in enumerate(split) if s == "val"}
   model = fit(H, ids, profiles, train_idx)
   rep = {"val": evaluate(model, H, ids, profiles, val_idx, items),

@@ -22,6 +22,7 @@ import time
 import numpy as np
 
 from kwtfs.data import profile, schema
+from kwtfs.train import grpo as _grpo  # stdlib-only at import time
 
 
 def _log(msg: str) -> None:
@@ -37,7 +38,7 @@ def main() -> None:
   ap.add_argument("--chunk", type=int, default=64)
   ap.add_argument("--limit", type=int, default=0)
   ap.add_argument("--splits", nargs="+", default=["sft"])
-  ap.add_argument("--model", default="qwen3-4b=Qwen/Qwen3-4B")
+  _grpo.add_model_args(ap)
   ap.add_argument("overrides", nargs="*")
   args = ap.parse_args()
 
@@ -54,9 +55,7 @@ def main() -> None:
   items = schema.read(args.items)
   hidden_items = items[:args.limit] if args.limit else items  # --limit: smoke runs
 
-  name, hf_id = args.model.split("=")
-  model, tok = grpo.load_model(None, grpo.model_overrides(name, hf_id)
-                               + ["model_config.dtype=bfloat16"] + args.overrides)
+  model, tok = grpo.load_model(None, grpo.stage_overrides(args))
 
   hidden_path = state / "hidden.npz"
   if not hidden_path.exists():
