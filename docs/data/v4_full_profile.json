@@ -1,0 +1,852 @@
+{
+ "lambda": 0.0005,
+ "ambiguous_margin": 0.05,
+ "sizes": {
+  "0.6B": {
+   "items": 40504,
+   "accuracy": {
+    "jev": 0.4739,
+    "direct": 0.3419,
+    "cot": 0.5385
+   },
+   "mean_tokens": {
+    "jev": 1.0,
+    "direct": 17.0,
+    "cot": 88.6
+   },
+   "label_share": {
+    "jev": 0.299,
+    "direct": 0.305,
+    "cot": 0.396
+   },
+   "class_share": {
+    "ambiguous": 0.272,
+    "cot-clear": 0.359,
+    "fast-clear": 0.369
+   },
+   "topped_up_share": 0.555,
+   "by_source": {
+    "aqua_rat": {
+     "cot-clear": 398,
+     "fast-clear": 367,
+     "ambiguous": 171
+    },
+    "arc": {
+     "fast-clear": 243,
+     "ambiguous": 379,
+     "cot-clear": 159
+    },
+    "bev-decision": {
+     "ambiguous": 1743,
+     "cot-clear": 774,
+     "fast-clear": 1675
+    },
+    "boolq": {
+     "cot-clear": 222,
+     "ambiguous": 993,
+     "fast-clear": 368
+    },
+    "commonsenseqa": {
+     "ambiguous": 283,
+     "fast-clear": 199,
+     "cot-clear": 230
+    },
+    "folio": {
+     "cot-clear": 245,
+     "fast-clear": 420,
+     "ambiguous": 156
+    },
+    "gen-arith": {
+     "cot-clear": 707,
+     "fast-clear": 122,
+     "ambiguous": 70
+    },
+    "gen-compare": {
+     "ambiguous": 242,
+     "cot-clear": 130,
+     "fast-clear": 506
+    },
+    "gen-count": {
+     "cot-clear": 267,
+     "fast-clear": 230,
+     "ambiguous": 210
+    },
+    "gen-date": {
+     "fast-clear": 514,
+     "cot-clear": 232,
+     "ambiguous": 153
+    },
+    "gen-logicgrid": {
+     "fast-clear": 303,
+     "cot-clear": 286,
+     "ambiguous": 131
+    },
+    "gen-multicompare": {
+     "ambiguous": 174,
+     "fast-clear": 314,
+     "cot-clear": 146
+    },
+    "gen-sort": {
+     "cot-clear": 446,
+     "fast-clear": 384,
+     "ambiguous": 130
+    },
+    "gen-tracking": {
+     "fast-clear": 498,
+     "cot-clear": 164,
+     "ambiguous": 138
+    },
+    "gen-units": {
+     "ambiguous": 158,
+     "cot-clear": 481,
+     "fast-clear": 335
+    },
+    "gsm8k": {
+     "cot-clear": 1873,
+     "ambiguous": 476,
+     "fast-clear": 400
+    },
+    "hellaswag": {
+     "fast-clear": 460,
+     "cot-clear": 206,
+     "ambiguous": 318
+    },
+    "logiqa": {
+     "fast-clear": 593,
+     "cot-clear": 311,
+     "ambiguous": 385
+    },
+    "math": {
+     "cot-clear": 1426,
+     "fast-clear": 796,
+     "ambiguous": 237
+    },
+    "mawps": {
+     "cot-clear": 970,
+     "ambiguous": 51,
+     "fast-clear": 38
+    },
+    "numglue": {
+     "fast-clear": 486,
+     "cot-clear": 717,
+     "ambiguous": 187
+    },
+    "openbookqa": {
+     "fast-clear": 306,
+     "cot-clear": 220,
+     "ambiguous": 258
+    },
+    "piqa": {
+     "ambiguous": 297,
+     "fast-clear": 577,
+     "cot-clear": 106
+    },
+    "proc-arith": {
+     "cot-clear": 722,
+     "ambiguous": 520,
+     "fast-clear": 311
+    },
+    "proc-arith-hard": {
+     "cot-clear": 66,
+     "ambiguous": 61,
+     "fast-clear": 23
+    },
+    "proc-arith-ood": {
+     "fast-clear": 43,
+     "cot-clear": 75,
+     "ambiguous": 42
+    },
+    "proc-compare": {
+     "fast-clear": 379,
+     "ambiguous": 385,
+     "cot-clear": 434
+    },
+    "proc-compare-hard": {
+     "ambiguous": 23,
+     "fast-clear": 53,
+     "cot-clear": 24
+    },
+    "proc-rubric": {
+     "cot-clear": 328,
+     "ambiguous": 94,
+     "fast-clear": 58
+    },
+    "proc-rubric-hard": {
+     "fast-clear": 44,
+     "ambiguous": 32,
+     "cot-clear": 24
+    },
+    "proofwriter": {
+     "cot-clear": 794,
+     "fast-clear": 1031,
+     "ambiguous": 302
+    },
+    "quartz": {
+     "fast-clear": 361,
+     "ambiguous": 526,
+     "cot-clear": 73
+    },
+    "sciq": {
+     "ambiguous": 623,
+     "cot-clear": 147,
+     "fast-clear": 206
+    },
+    "siqa": {
+     "ambiguous": 437,
+     "fast-clear": 320,
+     "cot-clear": 140
+    },
+    "strategyqa": {
+     "cot-clear": 444,
+     "ambiguous": 351,
+     "fast-clear": 668
+    },
+    "svamp": {
+     "cot-clear": 538,
+     "ambiguous": 69,
+     "fast-clear": 69
+    },
+    "winogrande": {
+     "fast-clear": 1239,
+     "ambiguous": 217,
+     "cot-clear": 18
+    }
+   }
+  },
+  "1.7B": {
+   "items": 40504,
+   "accuracy": {
+    "jev": 0.594,
+    "direct": 0.4885,
+    "cot": 0.6925
+   },
+   "mean_tokens": {
+    "jev": 1.0,
+    "direct": 7.9,
+    "cot": 106.7
+   },
+   "label_share": {
+    "jev": 0.461,
+    "direct": 0.221,
+    "cot": 0.318
+   },
+   "class_share": {
+    "ambiguous": 0.502,
+    "cot-clear": 0.3,
+    "fast-clear": 0.198
+   },
+   "topped_up_share": 0.629,
+   "by_source": {
+    "aqua_rat": {
+     "ambiguous": 329,
+     "fast-clear": 297,
+     "cot-clear": 310
+    },
+    "arc": {
+     "ambiguous": 668,
+     "fast-clear": 47,
+     "cot-clear": 66
+    },
+    "bev-decision": {
+     "ambiguous": 2597,
+     "cot-clear": 487,
+     "fast-clear": 1108
+    },
+    "boolq": {
+     "ambiguous": 1307,
+     "fast-clear": 205,
+     "cot-clear": 71
+    },
+    "commonsenseqa": {
+     "ambiguous": 555,
+     "cot-clear": 89,
+     "fast-clear": 68
+    },
+    "folio": {
+     "ambiguous": 399,
+     "cot-clear": 124,
+     "fast-clear": 298
+    },
+    "gen-arith": {
+     "cot-clear": 594,
+     "ambiguous": 220,
+     "fast-clear": 85
+    },
+    "gen-compare": {
+     "ambiguous": 703,
+     "fast-clear": 142,
+     "cot-clear": 33
+    },
+    "gen-count": {
+     "ambiguous": 211,
+     "cot-clear": 348,
+     "fast-clear": 148
+    },
+    "gen-date": {
+     "ambiguous": 254,
+     "cot-clear": 305,
+     "fast-clear": 340
+    },
+    "gen-logicgrid": {
+     "ambiguous": 434,
+     "cot-clear": 60,
+     "fast-clear": 226
+    },
+    "gen-multicompare": {
+     "ambiguous": 247,
+     "cot-clear": 309,
+     "fast-clear": 78
+    },
+    "gen-sort": {
+     "ambiguous": 347,
+     "fast-clear": 192,
+     "cot-clear": 421
+    },
+    "gen-tracking": {
+     "ambiguous": 339,
+     "cot-clear": 271,
+     "fast-clear": 190
+    },
+    "gen-units": {
+     "ambiguous": 480,
+     "cot-clear": 354,
+     "fast-clear": 140
+    },
+    "gsm8k": {
+     "cot-clear": 2263,
+     "ambiguous": 227,
+     "fast-clear": 259
+    },
+    "hellaswag": {
+     "fast-clear": 299,
+     "ambiguous": 570,
+     "cot-clear": 115
+    },
+    "logiqa": {
+     "fast-clear": 281,
+     "ambiguous": 855,
+     "cot-clear": 153
+    },
+    "math": {
+     "ambiguous": 183,
+     "cot-clear": 1396,
+     "fast-clear": 880
+    },
+    "mawps": {
+     "cot-clear": 552,
+     "ambiguous": 422,
+     "fast-clear": 85
+    },
+    "numglue": {
+     "ambiguous": 619,
+     "cot-clear": 595,
+     "fast-clear": 176
+    },
+    "openbookqa": {
+     "ambiguous": 581,
+     "fast-clear": 93,
+     "cot-clear": 110
+    },
+    "piqa": {
+     "ambiguous": 644,
+     "cot-clear": 111,
+     "fast-clear": 225
+    },
+    "proc-arith": {
+     "cot-clear": 879,
+     "ambiguous": 520,
+     "fast-clear": 154
+    },
+    "proc-arith-hard": {
+     "cot-clear": 88,
+     "ambiguous": 31,
+     "fast-clear": 31
+    },
+    "proc-arith-ood": {
+     "fast-clear": 18,
+     "ambiguous": 54,
+     "cot-clear": 88
+    },
+    "proc-compare": {
+     "ambiguous": 1115,
+     "cot-clear": 68,
+     "fast-clear": 15
+    },
+    "proc-compare-hard": {
+     "ambiguous": 95,
+     "fast-clear": 3,
+     "cot-clear": 2
+    },
+    "proc-rubric": {
+     "ambiguous": 123,
+     "cot-clear": 291,
+     "fast-clear": 66
+    },
+    "proc-rubric-hard": {
+     "cot-clear": 71,
+     "fast-clear": 28,
+     "ambiguous": 1
+    },
+    "proofwriter": {
+     "fast-clear": 1009,
+     "cot-clear": 380,
+     "ambiguous": 738
+    },
+    "quartz": {
+     "fast-clear": 59,
+     "ambiguous": 787,
+     "cot-clear": 114
+    },
+    "sciq": {
+     "ambiguous": 887,
+     "cot-clear": 55,
+     "fast-clear": 34
+    },
+    "siqa": {
+     "ambiguous": 750,
+     "cot-clear": 86,
+     "fast-clear": 61
+    },
+    "strategyqa": {
+     "cot-clear": 129,
+     "ambiguous": 982,
+     "fast-clear": 352
+    },
+    "svamp": {
+     "ambiguous": 206,
+     "fast-clear": 32,
+     "cot-clear": 438
+    },
+    "winogrande": {
+     "fast-clear": 282,
+     "ambiguous": 853,
+     "cot-clear": 339
+    }
+   }
+  },
+  "4B": {
+   "items": 40504,
+   "accuracy": {
+    "jev": 0.6731,
+    "direct": 0.5671,
+    "cot": 0.8179
+   },
+   "mean_tokens": {
+    "jev": 1.0,
+    "direct": 9.0,
+    "cot": 88.5
+   },
+   "label_share": {
+    "jev": 0.475,
+    "direct": 0.174,
+    "cot": 0.35
+   },
+   "class_share": {
+    "ambiguous": 0.585,
+    "cot-clear": 0.337,
+    "fast-clear": 0.077
+   },
+   "topped_up_share": 0.666,
+   "by_source": {
+    "aqua_rat": {
+     "ambiguous": 368,
+     "fast-clear": 166,
+     "cot-clear": 402
+    },
+    "arc": {
+     "ambiguous": 724,
+     "cot-clear": 46,
+     "fast-clear": 11
+    },
+    "bev-decision": {
+     "ambiguous": 3051,
+     "cot-clear": 619,
+     "fast-clear": 522
+    },
+    "boolq": {
+     "ambiguous": 1457,
+     "cot-clear": 92,
+     "fast-clear": 34
+    },
+    "commonsenseqa": {
+     "ambiguous": 612,
+     "cot-clear": 57,
+     "fast-clear": 43
+    },
+    "folio": {
+     "ambiguous": 564,
+     "cot-clear": 166,
+     "fast-clear": 91
+    },
+    "gen-arith": {
+     "ambiguous": 225,
+     "cot-clear": 613,
+     "fast-clear": 61
+    },
+    "gen-compare": {
+     "ambiguous": 795,
+     "fast-clear": 38,
+     "cot-clear": 45
+    },
+    "gen-count": {
+     "ambiguous": 241,
+     "cot-clear": 415,
+     "fast-clear": 51
+    },
+    "gen-date": {
+     "cot-clear": 473,
+     "ambiguous": 291,
+     "fast-clear": 135
+    },
+    "gen-logicgrid": {
+     "ambiguous": 540,
+     "cot-clear": 76,
+     "fast-clear": 104
+    },
+    "gen-multicompare": {
+     "ambiguous": 299,
+     "cot-clear": 324,
+     "fast-clear": 11
+    },
+    "gen-sort": {
+     "ambiguous": 404,
+     "cot-clear": 540,
+     "fast-clear": 16
+    },
+    "gen-tracking": {
+     "ambiguous": 264,
+     "cot-clear": 484,
+     "fast-clear": 52
+    },
+    "gen-units": {
+     "ambiguous": 579,
+     "cot-clear": 377,
+     "fast-clear": 18
+    },
+    "gsm8k": {
+     "cot-clear": 2352,
+     "ambiguous": 296,
+     "fast-clear": 101
+    },
+    "hellaswag": {
+     "ambiguous": 837,
+     "cot-clear": 73,
+     "fast-clear": 74
+    },
+    "logiqa": {
+     "ambiguous": 1007,
+     "fast-clear": 157,
+     "cot-clear": 125
+    },
+    "math": {
+     "ambiguous": 197,
+     "cot-clear": 1609,
+     "fast-clear": 653
+    },
+    "mawps": {
+     "cot-clear": 639,
+     "ambiguous": 392,
+     "fast-clear": 28
+    },
+    "numglue": {
+     "ambiguous": 774,
+     "cot-clear": 591,
+     "fast-clear": 25
+    },
+    "openbookqa": {
+     "ambiguous": 662,
+     "fast-clear": 44,
+     "cot-clear": 78
+    },
+    "piqa": {
+     "ambiguous": 804,
+     "fast-clear": 68,
+     "cot-clear": 108
+    },
+    "proc-arith": {
+     "ambiguous": 521,
+     "cot-clear": 989,
+     "fast-clear": 43
+    },
+    "proc-arith-hard": {
+     "cot-clear": 110,
+     "ambiguous": 16,
+     "fast-clear": 24
+    },
+    "proc-arith-ood": {
+     "ambiguous": 35,
+     "cot-clear": 114,
+     "fast-clear": 11
+    },
+    "proc-compare": {
+     "ambiguous": 1099,
+     "cot-clear": 71,
+     "fast-clear": 28
+    },
+    "proc-compare-hard": {
+     "ambiguous": 84,
+     "cot-clear": 14,
+     "fast-clear": 2
+    },
+    "proc-rubric": {
+     "ambiguous": 227,
+     "cot-clear": 242,
+     "fast-clear": 11
+    },
+    "proc-rubric-hard": {
+     "cot-clear": 82,
+     "ambiguous": 16,
+     "fast-clear": 2
+    },
+    "proofwriter": {
+     "ambiguous": 1168,
+     "cot-clear": 705,
+     "fast-clear": 254
+    },
+    "quartz": {
+     "ambiguous": 886,
+     "cot-clear": 68,
+     "fast-clear": 6
+    },
+    "sciq": {
+     "ambiguous": 925,
+     "cot-clear": 39,
+     "fast-clear": 12
+    },
+    "siqa": {
+     "ambiguous": 795,
+     "cot-clear": 60,
+     "fast-clear": 42
+    },
+    "strategyqa": {
+     "cot-clear": 230,
+     "ambiguous": 1111,
+     "fast-clear": 122
+    },
+    "svamp": {
+     "cot-clear": 405,
+     "ambiguous": 260,
+     "fast-clear": 11
+    },
+    "winogrande": {
+     "ambiguous": 1177,
+     "cot-clear": 229,
+     "fast-clear": 68
+    }
+   }
+  },
+  "8B": {
+   "items": 40504,
+   "accuracy": {
+    "jev": 0.6967,
+    "direct": 0.6116,
+    "cot": 0.8164
+   },
+   "mean_tokens": {
+    "jev": 1.0,
+    "direct": 4.7,
+    "cot": 93.1
+   },
+   "label_share": {
+    "jev": 0.407,
+    "direct": 0.285,
+    "cot": 0.308
+   },
+   "class_share": {
+    "ambiguous": 0.583,
+    "cot-clear": 0.296,
+    "fast-clear": 0.121
+   },
+   "topped_up_share": 0.677,
+   "by_source": {
+    "aqua_rat": {
+     "ambiguous": 234,
+     "cot-clear": 358,
+     "fast-clear": 344
+    },
+    "arc": {
+     "ambiguous": 745,
+     "fast-clear": 8,
+     "cot-clear": 28
+    },
+    "bev-decision": {
+     "ambiguous": 2925,
+     "cot-clear": 513,
+     "fast-clear": 754
+    },
+    "boolq": {
+     "cot-clear": 77,
+     "ambiguous": 1457,
+     "fast-clear": 49
+    },
+    "commonsenseqa": {
+     "ambiguous": 565,
+     "fast-clear": 71,
+     "cot-clear": 76
+    },
+    "folio": {
+     "ambiguous": 490,
+     "cot-clear": 138,
+     "fast-clear": 193
+    },
+    "gen-arith": {
+     "ambiguous": 248,
+     "cot-clear": 574,
+     "fast-clear": 77
+    },
+    "gen-compare": {
+     "ambiguous": 769,
+     "cot-clear": 86,
+     "fast-clear": 23
+    },
+    "gen-count": {
+     "ambiguous": 246,
+     "cot-clear": 358,
+     "fast-clear": 103
+    },
+    "gen-date": {
+     "cot-clear": 429,
+     "ambiguous": 235,
+     "fast-clear": 235
+    },
+    "gen-logicgrid": {
+     "ambiguous": 431,
+     "cot-clear": 47,
+     "fast-clear": 242
+    },
+    "gen-multicompare": {
+     "ambiguous": 426,
+     "cot-clear": 208
+    },
+    "gen-sort": {
+     "ambiguous": 378,
+     "cot-clear": 516,
+     "fast-clear": 66
+    },
+    "gen-tracking": {
+     "cot-clear": 530,
+     "ambiguous": 177,
+     "fast-clear": 93
+    },
+    "gen-units": {
+     "ambiguous": 597,
+     "cot-clear": 319,
+     "fast-clear": 58
+    },
+    "gsm8k": {
+     "ambiguous": 307,
+     "cot-clear": 2355,
+     "fast-clear": 87
+    },
+    "hellaswag": {
+     "ambiguous": 826,
+     "fast-clear": 103,
+     "cot-clear": 55
+    },
+    "logiqa": {
+     "ambiguous": 892,
+     "fast-clear": 297,
+     "cot-clear": 100
+    },
+    "math": {
+     "ambiguous": 248,
+     "cot-clear": 1283,
+     "fast-clear": 928
+    },
+    "mawps": {
+     "cot-clear": 236,
+     "fast-clear": 30,
+     "ambiguous": 793
+    },
+    "numglue": {
+     "ambiguous": 899,
+     "cot-clear": 447,
+     "fast-clear": 44
+    },
+    "openbookqa": {
+     "ambiguous": 665,
+     "fast-clear": 43,
+     "cot-clear": 76
+    },
+    "piqa": {
+     "ambiguous": 839,
+     "cot-clear": 68,
+     "fast-clear": 73
+    },
+    "proc-arith": {
+     "ambiguous": 516,
+     "cot-clear": 985,
+     "fast-clear": 52
+    },
+    "proc-arith-hard": {
+     "cot-clear": 102,
+     "ambiguous": 18,
+     "fast-clear": 30
+    },
+    "proc-arith-ood": {
+     "ambiguous": 42,
+     "cot-clear": 106,
+     "fast-clear": 12
+    },
+    "proc-compare": {
+     "ambiguous": 1196,
+     "cot-clear": 1,
+     "fast-clear": 1
+    },
+    "proc-compare-hard": {
+     "ambiguous": 100
+    },
+    "proc-rubric": {
+     "ambiguous": 218,
+     "cot-clear": 252,
+     "fast-clear": 10
+    },
+    "proc-rubric-hard": {
+     "cot-clear": 79,
+     "ambiguous": 6,
+     "fast-clear": 15
+    },
+    "proofwriter": {
+     "cot-clear": 665,
+     "ambiguous": 943,
+     "fast-clear": 519
+    },
+    "quartz": {
+     "ambiguous": 901,
+     "cot-clear": 46,
+     "fast-clear": 13
+    },
+    "sciq": {
+     "ambiguous": 936,
+     "cot-clear": 25,
+     "fast-clear": 15
+    },
+    "siqa": {
+     "ambiguous": 790,
+     "cot-clear": 62,
+     "fast-clear": 45
+    },
+    "strategyqa": {
+     "cot-clear": 216,
+     "ambiguous": 1073,
+     "fast-clear": 174
+    },
+    "svamp": {
+     "cot-clear": 332,
+     "ambiguous": 328,
+     "fast-clear": 16
+    },
+    "winogrande": {
+     "ambiguous": 1164,
+     "cot-clear": 222,
+     "fast-clear": 88
+    }
+   }
+  }
+ },
+ "flips": {
+  "items": 40504,
+  "any_label_change": 0.753,
+  "clear_change": 0.296
+ }
+}

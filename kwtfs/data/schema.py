@@ -10,9 +10,22 @@ import dataclasses
 import hashlib
 import json
 
-GENRES = ("decision", "compare", "rubric", "arith", "wordproblem", "knowledge")
+GENRES_V3 = ("decision", "compare", "rubric", "arith", "wordproblem", "knowledge")
+# v4 adds genres for the new sources and generators. kwtfs.format.GENRES (the
+# mode-tag vocabulary of the v3 models) is unchanged; v4 training decides its own.
+GENRES_V4 = ("commonsense", "reading", "logic", "multihop", "math",
+             "date", "count", "sort", "units")
+GENRES = GENRES_V3 + GENRES_V4
 ANSWER_TYPES = ("letter", "number", "text")
-SPLITS = ("pool", "sft", "rl", "val", "test", "ood", "ood_hard")  # ood_hard: v3
+# v4: "test_v4" / "val_v4" are cut from the new pool; "ood_v4" is whole held-out
+# sources and generators.
+SPLITS = ("pool", "sft", "rl", "val", "test", "ood", "ood_hard", "test_v4", "val_v4", "ood_v4")
+# v4 skill tags: what a person would need to do to answer.
+SKILLS = ("decision", "recall", "commonsense", "lookup", "arithmetic", "multi-step-arithmetic",
+          "algebra", "competition-math", "comparison", "multi-hop", "deduction",
+          "rule-application", "date-arithmetic", "counting", "sorting", "unit-conversion",
+          "constraint-solving", "qualitative-relations", "coreference", "object-tracking")
+SOURCE_SPLITS = ("train", "validation", "test", "generated", "")
 MAX_OPTIONS = 6  # option letters A-F are single Qwen tokens (kwtfs.format.LETTERS)
 
 
@@ -30,6 +43,10 @@ class Item:
   difficulty: dict = dataclasses.field(default_factory=dict)  # source features
   split: str = "pool"
   meta: dict = dataclasses.field(default_factory=dict)  # upstream ids, notes
+  # v4 fields; defaults keep v3 files loadable.
+  skill: str = ""  # one of SKILLS
+  lang: str = "en"
+  source_split: str = ""  # upstream split the row came from ("generated" for ours)
 
   @property
   def provenance_hash(self) -> str:
@@ -56,6 +73,10 @@ def problems(item: Item) -> list[str]:
     out.append(f"unknown answer_type {item.answer_type!r}")
   if item.split not in SPLITS:
     out.append(f"unknown split {item.split!r}")
+  if item.skill and item.skill not in SKILLS:
+    out.append(f"unknown skill {item.skill!r}")
+  if item.source_split not in SOURCE_SPLITS:
+    out.append(f"unknown source_split {item.source_split!r}")
   if not item.question.strip():
     out.append("empty question")
   if not str(item.gold).strip():
@@ -76,6 +97,19 @@ def problems(item: Item) -> list[str]:
       float(str(item.gold).replace(",", ""))
     except ValueError:
       out.append(f"non-numeric gold {item.gold!r}")
+  return out
+
+
+def problems_v4(item: Item) -> list[str]:
+  """v4 adds: skill and source_split must be set, and only train or generated rows
+  may enter the pool (upstream test splits are for evaluation only)."""
+  out = problems(item)
+  if not item.skill:
+    out.append("missing skill")
+  if item.source_split not in ("train", "generated"):
+    out.append(f"source_split {item.source_split!r} not allowed in the pool")
+  if item.options and len(item.options) < 2:
+    out.append("fewer than 2 options")
   return out
 
 

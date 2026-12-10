@@ -14,7 +14,7 @@ dependencies = ["numpy>=1.24"]
 
 [project.optional-dependencies]
 # Data building, label reports and the mode-value probe (CPU).
-data = ["pandas>=2", "pyarrow", "scikit-learn>=1.3", "tokenizers", "huggingface-hub<1"]
+data = ["pandas>=2", "pyarrow", "scikit-learn>=1.3", "tokenizers", "huggingface-hub<1", "onnxruntime"]
 # Training, profiling and evaluation on TPU (JAX + Tunix). The exact, hash-pinned
 # environment used for every run is requirements-tpu.lock (+ Tunix at TUNIX_REV).
 train = [
