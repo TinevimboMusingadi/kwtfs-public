@@ -52,7 +52,8 @@ def load(run_dirs, split, items):
 
 
 def arm_of(name):
-  return name.split("_s")[0] if "_s" in name else name
+  import re  # pylint: disable=g-import-not-at-top
+  return re.sub(r"[_-]s\d+$", "", name)  # e3b_s0 (v3) and e3b-s0 (v4)
 
 
 def summarise(rows):
@@ -82,6 +83,8 @@ def main():
   ap.add_argument("--runs", nargs="+", required=True)
   ap.add_argument("--items", required=True)
   ap.add_argument("--out", required=True)
+  ap.add_argument("--splits", nargs="+", default=["test", "ood", "ood_hard"],
+                  help="v4 adds test_v4 and ood_v4")
   args = ap.parse_args()
   items = {}
   with open(args.items, encoding="utf-8") as handle:
@@ -89,7 +92,7 @@ def main():
       r = json.loads(line)
       items[r["id"]] = r
   res = {}
-  for split in ("test", "ood", "ood_hard"):
+  for split in args.splits:
     data = load(args.runs, split, items)  # name -> control -> id -> (ok, tok, mode)
     per = {name: {c: summarise(rows) for c, rows in ctl.items() if c in ("auto", "cot")}
            for name, ctl in data.items()}
@@ -104,7 +107,8 @@ def main():
       seeds[arm] = {"models": names, "acc_mean": round(st.mean(accs), 4),
                     "acc_sd": round(st.stdev(accs), 4) if len(accs) > 1 else None,
                     "acc_min": min(accs), "acc_max": max(accs), "tokens_mean": round(st.mean(toks), 2),
-                    "cot_acc_mean": round(st.mean(per[n]["cot"]["acc"] for n in names if "cot" in per[n]), 4)}
+                    "cot_acc_mean": (round(st.mean(cots), 4) if (cots := [per[n]["cot"]["acc"] for n in names
+                                                                       if "cot" in per[n]]) else None)}
     comp = {}
     if "e3b" in arms and "e2" in arms:
       a = [per[n]["auto"]["acc"] for n in arms["e3b"]]
@@ -124,7 +128,7 @@ def main():
     print(f"\n== {split}")
     for arm, s in sorted(r["per_arm"].items()):
       print(f"  {arm:5s} auto acc {s['acc_mean']:.3f} sd {s['acc_sd']} [{s['acc_min']:.3f}-{s['acc_max']:.3f}] "
-            f"tokens {s['tokens_mean']:.1f} | forced cot {s['cot_acc_mean']:.3f}  ({len(s['models'])} models)")
+            f"tokens {s['tokens_mean']:.1f} | forced cot {s['cot_acc_mean']}  ({len(s['models'])} models)")
     if r["e3b_vs_e2"]:
       print(f"  E3b-E2: {r['e3b_vs_e2']}")
 
