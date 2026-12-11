@@ -7,7 +7,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 G="env -u CLOUDSDK_AUTH_ACCESS_TOKEN gcloud"
-for bucket in gs://tpu-builder1-kwtfs/v4/tpu gs://tpu-builder1-kwtfs/v4/tpu8b; do
+for bucket in gs://tpu-builder1-kwtfs/v4/tpu gs://tpu-builder1-kwtfs/v4/tpu8b gs://tpu-builder1-kwtfs/v4/eval; do
   w=$(mktemp -d); mkdir -p "$w/runs"
   $G storage rsync -r -q "$bucket/orchestrator/runs" "$w/runs" >/dev/null 2>&1
   touch "$w/runs/spend.csv"
