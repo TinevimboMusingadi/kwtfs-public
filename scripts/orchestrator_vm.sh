@@ -13,7 +13,7 @@
 # keep every TPU-side kill switch (heartbeat from this VM, deadline, hang guard).
 # Cost: e2-small ~ $0.40/day.
 set -uo pipefail
-NAME=kwtfs-orchestrator
+NAME=${KWTFS_ORCH_NAME:-kwtfs-orchestrator}  # a second queue needs its own name and KWTFS_LABEL
 ZONE=${KWTFS_ORCH_ZONE:-us-central1-a}
 
 if [ "${1:-}" = "--vm" ]; then  # ---- runs on the VM (startup script) ----
@@ -26,14 +26,18 @@ if [ "${1:-}" = "--vm" ]; then  # ---- runs on the VM (startup script) ----
           gcloud storage cp $log "$BUCKET/orchestrator/console.log" >/dev/null 2>&1
           gcloud compute instances delete "$NAME" --zone="$VMZONE" --project="$PROJECT" --quiet; }
   BUDGET=$(md kwtfs-budget); IDLE_H=$(md kwtfs-idle-hours); MAXFAIL=$(md kwtfs-max-failures)
-  ZONES="us-west1-c us-south1-a us-south1-c us-central1-a us-central1-b us-central1-c us-east1-c us-east1-d us-west4-a"
+  # Name, TPU label and zones are per orchestrator, so two queues never stop or bill each other's VMs.
+  NAME=$(md kwtfs-orch-name); NAME=${NAME:-kwtfs-orchestrator}
+  LABEL=$(md kwtfs-label); LABEL=${LABEL:-1}; export KWTFS_LABEL=$LABEL
+  ZONES=$(md kwtfs-zones)
+  ZONES=${ZONES:-"us-west1-c us-south1-a us-south1-c us-central1-a us-central1-b us-central1-c us-east1-c us-east1-d us-west4-a"}
   # Stop everything: end the queue, delete every kwtfs TPU VM (their checkpoints and
   # outputs are already in GCS), save the console, then delete this VM.
   stop_all() {
     echo "$(date -u +%FT%TZ) WATCHDOG STOP: $1" >> $log
     pkill -f orchestrate.sh; pkill -f run_until_done.sh; pkill -f launch_any.sh; pkill -f "tpu.sh"
     for z in $ZONES; do
-      for v in $(gcloud compute tpus tpu-vm list --zone=$z --project="$PROJECT" --filter="labels.kwtfs=1" \
+      for v in $(gcloud compute tpus tpu-vm list --zone=$z --project="$PROJECT" --filter="labels.kwtfs=$LABEL" \
                  --format='value(name)' 2>/dev/null); do
         gcloud compute tpus tpu-vm delete "$v" --zone=$z --project="$PROJECT" --quiet --async >> $log 2>&1
       done
@@ -55,7 +59,7 @@ if [ "${1:-}" = "--vm" ]; then  # ---- runs on the VM (startup script) ----
           if [ "$spot" = True ]; then rate=$([ "$fam" = v6e ] && echo 0.66 || echo 0.52)  # spot, conservative USD/chip-h
           else rate=$([ "$fam" = v6e ] && echo 2.70 || echo 1.20); fi                          # on-demand
           spent=$(awk "BEGIN{print $spent + $rate * $chips / 6}")  # 10 minutes
-        done < <(gcloud compute tpus tpu-vm list --zone=$z --project="$PROJECT" --filter="labels.kwtfs=1" \
+        done < <(gcloud compute tpus tpu-vm list --zone=$z --project="$PROJECT" --filter="labels.kwtfs=$LABEL" \
                    --format='value(name,state,acceleratorType,schedulingConfig.spot)' 2>/dev/null)
       done
       [ $busy = 1 ] && last_busy=$(date +%s)
@@ -97,7 +101,7 @@ create)
   gcloud compute instances create "$NAME" --project="$KWTFS_PROJECT" --zone="$ZONE" \
     --machine-type=e2-small --image-family=debian-12 --image-project=debian-cloud \
     --scopes=https://www.googleapis.com/auth/cloud-platform --labels=kwtfs=1 \
-    --metadata="kwtfs-bucket=$BUCKET,kwtfs-project=$KWTFS_PROJECT,kwtfs-deadline=$deadline,kwtfs-conc=$conc,kwtfs-budget=$budget,kwtfs-idle-hours=$idle,kwtfs-max-failures=$maxfail" \
+    --metadata="kwtfs-bucket=$BUCKET,kwtfs-project=$KWTFS_PROJECT,kwtfs-deadline=$deadline,kwtfs-conc=$conc,kwtfs-budget=$budget,kwtfs-idle-hours=$idle,kwtfs-max-failures=$maxfail,kwtfs-orch-name=$NAME,kwtfs-label=${KWTFS_LABEL:-1},kwtfs-zones=${KWTFS_ORCH_ZONES:-}" \
     --metadata-from-file=startup-script="$sf" ;;
 status) gcloud compute instances list --project="$KWTFS_PROJECT" --filter="name=$NAME" ;;
 logs)   gcloud storage cat "$BUCKET/orchestrator/console.log" | tail -n "${2:-40}" ;;

@@ -72,7 +72,7 @@ launch)
   # provisioning; then adopt the VM and wait for its gate below instead of leaving
   # it to boot without a heartbeat. A create with no VM behind it still fails.
   gcloud compute tpus tpu-vm create "$vm" --project="$PROJECT" --zone="$ZONE" \
-    --accelerator-type="$TYPE" --version="$VERSION" $([ "${SPOT:-1}" = 1 ] && echo --spot) --labels=kwtfs=1 \
+    --accelerator-type="$TYPE" --version="$VERSION" $([ "${SPOT:-1}" = 1 ] && echo --spot) --labels=kwtfs=${KWTFS_LABEL:-1} \
     --scopes=https://www.googleapis.com/auth/cloud-platform \
     --metadata="kwtfs-name=$vm,kwtfs-zone=$ZONE,kwtfs-project=$PROJECT,kwtfs-deadline=$deadline,kwtfs-gcs=$gcs,kwtfs-heartbeat=$heartbeat,kwtfs-args=$args,kwtfs-module=${MODULE:-kwtfs.train.grpo}" \
     --metadata-from-file=startup-script=scripts/vm_startup.sh \
