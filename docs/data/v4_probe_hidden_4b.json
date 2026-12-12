@@ -1,0 +1,74 @@
+{
+ "size": "4B",
+ "n_train": 15000,
+ "n_val_v4": 543,
+ "rl_rows": 5542,
+ "hidden_dim": 2560,
+ "minilm": {
+  "jev": {
+   "n": 404,
+   "auroc": 0.6771,
+   "brier": 0.2118,
+   "ece": 0.1921
+  },
+  "direct": {
+   "n": 543,
+   "auroc": 0.7429,
+   "brier": 0.2186,
+   "ece": 0.1899
+  },
+  "cot": {
+   "n": 543,
+   "auroc": 0.7404,
+   "brier": 0.0926,
+   "ece": 0.0961
+  },
+  "router_utility": {
+   "probe": 0.8385,
+   "oracle": 0.8841
+  }
+ },
+ "hidden": {
+  "jev": {
+   "n": 404,
+   "auroc": 0.7593,
+   "brier": 0.1821,
+   "ece": 0.1548
+  },
+  "direct": {
+   "n": 543,
+   "auroc": 0.8047,
+   "brier": 0.1821,
+   "ece": 0.1495
+  },
+  "cot": {
+   "n": 543,
+   "auroc": 0.8667,
+   "brier": 0.0712,
+   "ece": 0.0758
+  },
+  "router_utility": {
+   "probe": 0.8398,
+   "oracle": 0.8841
+  }
+ },
+ "minilm_reproduces_rl_file_max_abs_diff": 0.0,
+ "rl_argmax_agreement": 0.7934,
+ "rl_argmax_share": {
+  "minilm": {
+   "jev": 0.1016,
+   "direct": 0.0592,
+   "cot": 0.8392
+  },
+  "hidden": {
+   "jev": 0.1267,
+   "direct": 0.0924,
+   "cot": 0.7809
+  }
+ },
+ "rl_corr_per_mode": {
+  "jev": 0.6481,
+  "direct": 0.7846,
+  "cot": 0.733
+ }
+}
