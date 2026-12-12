@@ -1,0 +1,7 @@
+# Follow-up A, rerun: v4a-eval-4b-e3bat50 died at VM boot (startup script: "gcloud: command not
+# found" when fetching code.tar.gz, so nothing was evaluated). Same job under a new run name.
+# Launch only after kwtfs-orch-a has finished v4_eval_a.queue and deleted itself:
+# KWTFS_BUCKET=gs://tpu-builder1-kwtfs/v4/evalA KWTFS_ORCH_NAME=kwtfs-orch-a KWTFS_LABEL=v4a KWTFS_BUDGET_USD=8 \
+#   KWTFS_ORCH_ZONES="us-east1-c us-west4-a us-central1-a us-south1-a us-west1-c" \
+#   scripts/orchestrator_vm.sh create scripts/queues/v4_eval_a2.queue 1 1
+KWTFS_ZONES="us-east1-c us-west4-a us-central1-a us-south1-a us-west1-c" INPUT="gs://tpu-builder1-kwtfs/v4/train/4B/labelled.jsonl gs://tpu-builder1-kwtfs/v4/evalA/adapters/e3bat50-s0.npz gs://tpu-builder1-kwtfs/v4/evalA/adapters/e3bat50-s1.npz gs://tpu-builder1-kwtfs/v4/evalA/adapters/e3bat50-s2.npz gs://tpu-builder1-kwtfs/v4/evalA/adapters/e3bat50-s3.npz gs://tpu-builder1-kwtfs/v4/evalA/adapters/e3bat50-s4.npz" bash scripts/run_until_done.sh v4a-eval-4b-e3bat50r v5litepod-1 0.36 8 kwtfs.eval.evaluate -- --splits test ood ood_hard test_v4 ood_v4 --items /opt/kwtfs/in/labelled.jsonl --model qwen3-4b=Qwen/Qwen3-4B --controls auto --loras e3bat50-s0=/opt/kwtfs/in/e3bat50-s0.npz e3bat50-s1=/opt/kwtfs/in/e3bat50-s1.npz e3bat50-s2=/opt/kwtfs/in/e3bat50-s2.npz e3bat50-s3=/opt/kwtfs/in/e3bat50-s3.npz e3bat50-s4=/opt/kwtfs/in/e3bat50-s4.npz
