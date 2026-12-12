@@ -1,0 +1,173 @@
+{
+ "rule": "dedup.contaminated_mixed, Jaccard >= 0.80, key loaders_v4.dedup_text",
+ "overlap": {
+  "val_v4": {
+   "train_pool": {
+    "n": 543,
+    "n_ref": 15000,
+    "shared_ids": 0,
+    "exact": 1,
+    "near": 0,
+    "hits": [
+     "gen-count-letters-1-False-63"
+    ],
+    "examples": [
+     [
+      "gen-count-letters-1-False-63",
+      [
+       "gen-count-letters-1-True-58",
+       1.0
+      ]
+     ]
+    ]
+   },
+   "test": {
+    "n": 543,
+    "n_ref": 799,
+    "shared_ids": 0,
+    "exact": 0,
+    "near": 0,
+    "hits": [],
+    "examples": []
+   },
+   "ood": {
+    "n": 543,
+    "n_ref": 460,
+    "shared_ids": 0,
+    "exact": 0,
+    "near": 0,
+    "hits": [],
+    "examples": []
+   },
+   "ood_hard": {
+    "n": 543,
+    "n_ref": 350,
+    "shared_ids": 0,
+    "exact": 0,
+    "near": 0,
+    "hits": [],
+    "examples": []
+   },
+   "test_v4": {
+    "n": 543,
+    "n_ref": 1412,
+    "shared_ids": 0,
+    "exact": 1,
+    "near": 1,
+    "hits": [
+     "gen-count-letters-1-False-9",
+     "quartz-train-QRQA-10051-4"
+    ],
+    "examples": [
+     [
+      "gen-count-letters-1-False-9",
+      [
+       "gen-count-letters-1-True-4",
+       1.0
+      ]
+     ],
+     [
+      "quartz-train-QRQA-10051-4",
+      [
+       "quartz-train-QRQA-10051-4-flip",
+       0.815
+      ]
+     ]
+    ]
+   },
+   "ood_v4": {
+    "n": 543,
+    "n_ref": 3804,
+    "shared_ids": 0,
+    "exact": 0,
+    "near": 0,
+    "hits": [],
+    "examples": []
+   },
+   "val": {
+    "n": 543,
+    "n_ref": 299,
+    "shared_ids": 0,
+    "exact": 0,
+    "near": 0,
+    "hits": [],
+    "examples": []
+   }
+  },
+  "val": {
+   "train_pool": {
+    "n": 299,
+    "n_ref": 15000,
+    "shared_ids": 0,
+    "exact": 0,
+    "near": 0,
+    "hits": [],
+    "examples": []
+   },
+   "test": {
+    "n": 299,
+    "n_ref": 799,
+    "shared_ids": 0,
+    "exact": 0,
+    "near": 0,
+    "hits": [],
+    "examples": []
+   },
+   "ood": {
+    "n": 299,
+    "n_ref": 460,
+    "shared_ids": 0,
+    "exact": 0,
+    "near": 0,
+    "hits": [],
+    "examples": []
+   },
+   "ood_hard": {
+    "n": 299,
+    "n_ref": 350,
+    "shared_ids": 0,
+    "exact": 0,
+    "near": 0,
+    "hits": [],
+    "examples": []
+   },
+   "test_v4": {
+    "n": 299,
+    "n_ref": 1412,
+    "shared_ids": 0,
+    "exact": 0,
+    "near": 0,
+    "hits": [],
+    "examples": []
+   },
+   "ood_v4": {
+    "n": 299,
+    "n_ref": 3804,
+    "shared_ids": 0,
+    "exact": 0,
+    "near": 0,
+    "hits": [],
+    "examples": []
+   }
+  }
+ },
+ "dropped": [
+  "gen-count-letters-1-False-63",
+  "gen-count-letters-1-False-9",
+  "quartz-train-QRQA-10051-4"
+ ],
+ "files": {
+  "1.7B": {
+   "val": 299,
+   "val_v4": 540
+  },
+  "4B": {
+   "val": 299,
+   "val_v4": 540
+  },
+  "8B": {
+   "val": 299,
+   "val_v4": 540
+  }
+ }
+}
