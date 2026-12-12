@@ -19,9 +19,13 @@ zones=${KWTFS_ZONES:-"us-east1-c us-west4-a"}
 for i in $(seq 1 "${TRIES:-30}"); do
   try_zones=$zones
   for z in $zones; do  # a VM of this run already provisioning somewhere: use only that zone
-    if gcloud compute tpus tpu-vm describe "kwtfs-$run" --zone="$z" --project="$KWTFS_PROJECT" \
-         --format='value(state)' >/dev/null 2>&1; then
-      try_zones=$z; echo "$run: found an existing VM in $z"; break
+    state=$(gcloud compute tpus tpu-vm describe "kwtfs-$run" --zone="$z" --project="$KWTFS_PROJECT" \
+         --format='value(state)' 2>/dev/null)
+    if [ "$state" = PREEMPTED ]; then  # a preempted VM keeps its name and blocks every new create
+      gcloud compute tpus tpu-vm delete "kwtfs-$run" --zone="$z" --project="$KWTFS_PROJECT" --quiet >/dev/null 2>&1
+      echo "$run: deleted a preempted VM in $z"
+    elif [ -n "$state" ]; then
+      try_zones=$z; echo "$run: found an existing VM in $z ($state)"; break
     fi
   done
   for z in $try_zones; do

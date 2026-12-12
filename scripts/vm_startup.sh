@@ -43,7 +43,7 @@ delete_self() {
 
 # Gate: prove this VM can delete itself before spending anything on training.
 if ! gcloud compute tpus tpu-vm describe "$NAME" --zone="$ZONE" --project="$PROJECT" \
-     --format='value(labels.kwtfs)' | grep -q 1; then
+     --format='value(labels.kwtfs)' | grep -q .; then  # any kwtfs label (per-queue labels: 1, 8b, v4eval)
   echo "kwtfs: cannot see own TPU resource; refusing to run"; shutdown -h now; exit 1
 fi
 echo ok | gcloud storage cp - "$GCS/logs/GUARD_OK"
