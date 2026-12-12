@@ -1,0 +1,6 @@
+# v4 follow-up C, stage 1: Qwen3-4B hidden states (last token of the auto prompt) for the
+# 15,000 selected pool items + 543 val_v4 items (kwtfs.data.probe_hidden_v4 items).
+# kwtfs.data.prep with --splits none extracts hidden.npz only (no traces).
+#   KWTFS_PROJECT=tpu-builder1 KWTFS_BUCKET=gs://tpu-builder1-kwtfs/v4/probeC KWTFS_ORCH_NAME=kwtfs-orch-c KWTFS_LABEL=v4c \
+#   KWTFS_BUDGET_USD=3 scripts/orchestrator_vm.sh create scripts/queues/v4c_hidden_4b.queue 1 1
+KWTFS_ZONES="us-east1-c us-west4-a us-central1-a us-south1-a us-west1-c" INPUT="gs://tpu-builder1-kwtfs/v4/probeC/inputs/items_4b_probe.jsonl" bash scripts/run_until_done.sh v4c-hidden-4b v5litepod-1 0.36 3 kwtfs.data.prep -- --items /opt/kwtfs/in/items_4b_probe.jsonl --model qwen3-4b=Qwen/Qwen3-4B --splits none --batch 16
