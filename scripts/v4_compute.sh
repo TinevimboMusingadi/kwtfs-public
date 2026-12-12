@@ -7,14 +7,18 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 G="env -u CLOUDSDK_AUTH_ACCESS_TOKEN gcloud"
-for bucket in gs://tpu-builder1-kwtfs/v4/tpu gs://tpu-builder1-kwtfs/v4/tpu8b gs://tpu-builder1-kwtfs/v4/eval gs://tpu-builder1-kwtfs/v4/eval8b; do
+V=gs://tpu-builder1-kwtfs/v4
+# bucket[|ledger bucket|run prefix]: follow-up B kept one orchestrator ledger in tpu8b2 for its
+# training runs (v4-rl-*) and for the eval it started in eval8b2 (v4-eval-*, preempted 8 times).
+for entry in $V/tpu $V/tpu8b $V/eval $V/eval8b "$V/tpu8b2|$V/tpu8b2|v4-rl-" "$V/eval8b2|$V/tpu8b2|v4-eval-" $V/eval8b3; do
+  IFS='|' read -r bucket ledger prefix <<< "$entry"; ledger=${ledger:-$bucket}; prefix=${prefix:-v4-}
   w=$(mktemp -d); mkdir -p "$w/runs"
-  $G storage rsync -r -q "$bucket/orchestrator/runs" "$w/runs" >/dev/null 2>&1
+  $G storage rsync -r -q "$ledger/orchestrator/runs" "$w/runs" >/dev/null 2>&1
   touch "$w/runs/spend.csv"
   # runs launched from this machine instead of an orchestrator (e.g. the 4B SFT rerun)
   [ -f runs/spend.csv ] && tail -n +2 runs/spend.csv >> "$w/runs/spend.csv"
   [ -s "$w/runs/spend.csv" ] || { echo "$bucket: no runs yet"; continue; }
   grep -q '^run,' "$w/runs/spend.csv" || sed -i '1i run,type,zone,started_utc,max_hours,rate_usd_h,max_usd' "$w/runs/spend.csv"
   echo "== $bucket"
-  (cd "$w" && KWTFS_BUCKET=$bucket CLOUDSDK_AUTH_ACCESS_TOKEN= python3 "$OLDPWD/scripts/spend.py" --prefix v4- --ledger runs/spend.csv)
+  (cd "$w" && KWTFS_BUCKET=$bucket CLOUDSDK_AUTH_ACCESS_TOKEN= python3 "$OLDPWD/scripts/spend.py" --prefix "$prefix" --ledger runs/spend.csv)
 done
