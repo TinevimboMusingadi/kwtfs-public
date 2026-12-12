@@ -55,3 +55,52 @@ Auto-routing accuracy (RL: mean ± sd over 3 seeds) and mean generated tokens. W
 - The v3 equivalence check (v4 profiles vs the stored v3 profiles) remains open: the v3 files are not visible to this project.
 - v4 OOD is scored on a fixed 1,200-row sample of its 3,804 items to fit the evaluation budget.
 - Probe features differ from v3 (see above), so E3b in v4 is not the same arm as E3b in v3.
+
+## 4B with a hidden-state probe
+
+Follow-up written 2026-12-12. It tests the first likely contributor listed under "What it shows": the probe features. Only the probe changes. The cross-fitted 4B probe is rebuilt on the feature v3 used: Qwen3-4B's final hidden state at the last token of the auto prompt (2,560 dimensions; base model, no LoRA). Everything else matches select_v4:
+- the same 15,000 training items (SFT + RL);
+- the same 5-fold, seed-0 cross-fitting;
+- the same 543 val_v4 items for quality;
+- the same probe code (`kwtfs.mode_value.fit`).
+
+The 5,542 RL prompts get new utilities in `gs://tpu-builder1-kwtfs/v4/train/4B/rl_hidden.jsonl` (rl.jsonl is unchanged). 4B E3b is then retrained with 5 seeds from the same SFT LoRA and config. This is the new arm **e3bh**: runs `v4-rl-4b-e3bh-s0..s4`, evaluated like the other 4B arms. Code: `kwtfs/data/probe_hidden_v4.py`; queues `scripts/queues/v4c_*.queue`. The MiniLM branch of that script reproduces the utilities in rl.jsonl exactly, so the two probes differ only in their features.
+
+### Probe quality
+
+val_v4, 4B profiles, 543 items (jev only on the 404 multiple-choice items). Router utility = mean measured utility of the mode the probe ranks first. The oracle picks the best measured mode per item; always choosing cot scores .834.
+
+| features | router utility | AUROC jev / direct / cot | Brier jev / direct / cot | ECE jev / direct / cot |
+|---|---|---|---|---|
+| MiniLM (v4 E3b) | .839 | .677 / .743 / .740 | .212 / .219 / .093 | .192 / .190 / .096 |
+| Qwen3-4B hidden state (e3bh) | .840 | .759 / .805 / .867 | .182 / .182 / .071 | .155 / .150 / .076 |
+| oracle | .884 | | | |
+
+The hidden-state probe predicts each mode's correctness clearly better (cot AUROC .867 vs .740) and is better calibrated. Its routing, however, is no better: .840 vs .839, both barely above always-cot. On the RL prompts the two probes rank the same mode first on 79% of items. Their per-mode utilities correlate at only .65 to .78. So the reward signal changes noticeably even though routing quality on val_v4 does not.
+
+### Results
+
+Auto-routing accuracy (RL: mean ± sd over 5 seeds) and mean generated tokens. The SFT, E2 and E3b columns repeat the 4B table above.
+
+| split | SFT acc (tokens) | E2 acc (tokens) | E3b acc (tokens) | e3bh acc (tokens) | e3bh − E2 [95% CI] | perm. p (e3bh > E2) | e3bh − E3b [95% CI] | perm. p (e3bh > E3b) |
+|---|---|---|---|---|---|---|---|---|
+| test | 0.748 (45) | 0.658 ± 0.051 (22) | 0.597 ± 0.052 (21) | 0.669 ± 0.062 (28) | +0.011 [-0.007, +0.028] | 0.393 | +0.072 [+0.058, +0.086] | 0.040 |
+| ood | 0.785 (46) | 0.691 ± 0.074 (27) | 0.604 ± 0.014 (22) | 0.640 ± 0.054 (29) | -0.051 [-0.074, -0.029] | 0.901 | +0.036 [+0.017, +0.055] | 0.095 |
+| ood_hard | 0.711 (67) | 0.590 ± 0.091 (37) | 0.503 ± 0.031 (29) | 0.547 ± 0.059 (42) | -0.043 [-0.067, -0.018] | 0.810 | +0.044 [+0.024, +0.065] | 0.087 |
+| test_v4 | 0.763 (34) | 0.734 ± 0.035 (19) | 0.695 ± 0.021 (20) | 0.727 ± 0.027 (26) | -0.007 [-0.019, +0.005] | 0.659 | +0.032 [+0.021, +0.041] | 0.036 |
+| ood_v4 | 0.593 (11) | 0.573 ± 0.010 (11) | 0.595 ± 0.021 (19) | 0.589 ± 0.041 (30) | +0.017 [+0.003, +0.030] | 0.222 | -0.006 [-0.019, +0.006] | 0.631 |
+
+CIs are paired bootstraps over questions of the seed-averaged accuracy. p is the exact one-sided permutation test over the 5 + 5 seeds.
+
+### What it shows
+
+- **The hidden-state probe closes E3b's gap to E2 on both test sets and about half of it on the v3 OOD splits, but it does not beat E2.**
+  - e3bh beats MiniLM E3b on four of five splits: +7.2 points on v3 test and +3.2 on v4 test, both p < .05.
+  - Against E2 it is level on v3 test (+1.1 points, p = .39) and v4 test (−0.7, p = .66). It is behind on both v3 OOD splits (−5.1 and −4.3 points; the CIs exclude zero) and slightly ahead on v4 OOD (+1.7, p = .22).
+  - The published 4B result (E3b 88.6% vs E2 85.7% on v3 test, p = .008) is still not reproduced. On that test e3bh gets 66.9% ± 6.2.
+- **Every RL arm still trails SFT** under auto routing on four of five splits (v3 test SFT .748 vs e3bh .669). Only on v4 OOD are they level (.593 vs .589). The probe features were one contributor to the 4B gap but not the main one. The 150-step GRPO schedule and the cot-heavy 4B pool (the other two candidates listed above) remain untested.
+- **e3bh routes almost everything to cot.**
+  - It picks cot on 96-100% of questions on every split; MiniLM E3b picks cot on 70-93%, E2 on 1-32%.
+  - Its answers are short, though: 26-42 tokens, against 83-130 for SFT under forced cot. Its accuracy is well below forced cot (v3 test .669 vs .836).
+  - The regret reward pushed the policy to label nearly everything as cot while keeping the reasoning short. It did not learn to spend tokens where they help.
+- **Seed spread is large** (v3 test .591-.732, sd .062), as for E2. So 5 seeds per arm cannot resolve differences of a point or two.
