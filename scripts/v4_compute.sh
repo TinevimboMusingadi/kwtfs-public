@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Compute ledger for the v4 runs started from this repo: TPU spot spend per run from the
-# GCS markers each VM writes (scripts/spend.py), for both v4 orchestrator buckets. Only
-# runs named v4-* in these buckets are counted, so other sessions' TPU work is never included.
+# GCS markers each VM writes (scripts/spend.py), for the v4 orchestrator buckets. Only
+# runs named v4-* (v4a-*, v4a2-*, v4c-* in the follow-up buckets) are counted, so other sessions' TPU work is never included.
 #
 #   scripts/v4_compute.sh            prints per-run hours and USD, and a total per bucket
 set -uo pipefail
@@ -10,7 +10,7 @@ G="env -u CLOUDSDK_AUTH_ACCESS_TOKEN gcloud"
 V=gs://tpu-builder1-kwtfs/v4
 # bucket[|ledger bucket|run prefix]: follow-up B kept one orchestrator ledger in tpu8b2 for its
 # training runs (v4-rl-*) and for the eval it started in eval8b2 (v4-eval-*, preempted 8 times).
-for entry in $V/tpu $V/tpu8b $V/eval $V/eval8b "$V/tpu8b2|$V/tpu8b2|v4-rl-" "$V/eval8b2|$V/tpu8b2|v4-eval-" $V/eval8b3; do
+for entry in $V/tpu $V/tpu8b $V/eval $V/eval8b "$V/tpu8b2|$V/tpu8b2|v4-rl-" "$V/eval8b2|$V/tpu8b2|v4-eval-" $V/eval8b3 "$V/evalA||v4a-" "$V/evalA2||v4a2-" "$V/probeC||v4"; do
   IFS='|' read -r bucket ledger prefix <<< "$entry"; ledger=${ledger:-$bucket}; prefix=${prefix:-v4-}
   w=$(mktemp -d); mkdir -p "$w/runs"
   $G storage rsync -r -q "$ledger/orchestrator/runs" "$w/runs" >/dev/null 2>&1
