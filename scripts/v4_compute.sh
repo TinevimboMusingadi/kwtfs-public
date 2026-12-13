@@ -10,7 +10,7 @@ G="env -u CLOUDSDK_AUTH_ACCESS_TOKEN gcloud"
 V=gs://tpu-builder1-kwtfs/v4
 # bucket[|ledger bucket|run prefix]: follow-up B kept one orchestrator ledger in tpu8b2 for its
 # training runs (v4-rl-*) and for the eval it started in eval8b2 (v4-eval-*, preempted 8 times).
-for entry in $V/tpu $V/tpu8b $V/eval $V/eval8b "$V/tpu8b2|$V/tpu8b2|v4-rl-" "$V/eval8b2|$V/tpu8b2|v4-eval-" $V/eval8b3 "$V/evalA||v4a-" "$V/evalA2||v4a2-" "$V/probeC||v4" "$V/r1||v4r1-" "$V/r1b||v4r1b-"; do
+for entry in $V/tpu $V/tpu8b $V/eval $V/eval8b "$V/tpu8b2|$V/tpu8b2|v4-rl-" "$V/eval8b2|$V/tpu8b2|v4-eval-" $V/eval8b3 "$V/evalA||v4a-" "$V/evalA2||v4a2-" "$V/probeC||v4" "$V/r1|$V/r1/val_ledger|v4r1-val-" "$V/r1||v4r1-test-" "$V/r1b|$V/r1b/val_ledger|v4r1b-val-" "$V/r1b||v4r1b-test-"; do
   IFS='|' read -r bucket ledger prefix <<< "$entry"; ledger=${ledger:-$bucket}; prefix=${prefix:-v4-}
   w=$(mktemp -d); mkdir -p "$w/runs"
   $G storage rsync -r -q "$ledger/orchestrator/runs" "$w/runs" >/dev/null 2>&1
@@ -24,3 +24,6 @@ for entry in $V/tpu $V/tpu8b $V/eval $V/eval8b "$V/tpu8b2|$V/tpu8b2|v4-rl-" "$V/
 done
 # R1 (stopping step chosen on validation): v4/r1 (1.7B and 4B, orchestrator kwtfs-orch-r1, label v4r1,
 # cap $12) and v4/r1b (8B, kwtfs-orch-r1b, label v4r1b, cap $18). Queues scripts/queues/v4_r1*.queue.
+# The r1 test stage ran on a second orchestrator (kwtfs-orch-r1t, cap $8) after kwtfs-orch-r1 had gone; its
+# ledger mirror would overwrite the val one, so the val ledger was copied to v4/r1/val_ledger first.
+# Likewise the 8B test stage (kwtfs-orch-r1bt, cap $12 of the remaining r1b $18) after copying to v4/r1b/val_ledger.

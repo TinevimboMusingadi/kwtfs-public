@@ -115,9 +115,79 @@ Fixed and committed before any of the new evaluations ran. The test numbers for 
 6. **Test.** The chosen-step adapters are scored on the five test splits (test ood ood_hard test_v4 ood_v4), auto control, reusing completions that already exist (4B at steps 25, 50, 100 and 150; every size at step 150). E3b vs E2 and each arm vs SFT are reported with the existing statistics: the exact one-sided permutation test over seeds and the paired bootstrap over questions of the seed-averaged accuracy (`scripts/v4_r1.py`, built on `scripts/v3_results.py`).
 7. **Curves.** Mean val_v4 accuracy and tokens by step, per size and arm.
 
-### Results
+### Validation curves and chosen steps
 
-Pending: the validation runs are in progress.
+Mean val_v4 accuracy ± sd over the 5 seeds, with mean generated tokens in brackets, and the seed-mean accuracy on val_v4 plus v3 val (839 items). The chosen step is in bold. Raw numbers are in `r1_stopping` in [data/v4_results.json](data/v4_results.json). Completions are in `gs://tpu-builder1-kwtfs/v4/r1/v4r1-val-*/out/` and `.../v4/r1b/v4r1b-val-*/out/`.
+
+**1.7B** (SFT start: val_v4 0.674, 35 tokens; val_v4 + v3 val 0.663)
+
+| step | E2 val_v4 acc (tokens) | E2 val_v4 + v3 val | E3b val_v4 acc (tokens) | E3b val_v4 + v3 val |
+|---|---|---|---|---|
+| 25 | **0.660 ± 0.058 (50)** | 0.674 | **0.711 ± 0.015 (79)** | 0.734 |
+| 50 | 0.596 ± 0.017 (53) | 0.616 | 0.656 ± 0.065 (58) | 0.664 |
+| 75 | 0.619 ± 0.044 (40) | 0.628 | 0.657 ± 0.037 (47) | 0.667 |
+| 100 | 0.650 ± 0.034 (37) | 0.654 | 0.643 ± 0.047 (40) | 0.650 |
+| 125 | 0.664 ± 0.027 (34) | 0.666 | 0.659 ± 0.036 (39) | 0.665 |
+| 150 | 0.664 ± 0.026 (33) | 0.667 | 0.668 ± 0.037 (39) | 0.670 |
+
+- E2: val_v4 best step 150, runner-up 125, difference +0.0 points [-0.7, +0.7]; not separated, so chosen on val_v4 + v3 val: step 25 (runner-up 150, +0.7 [-1.0, +2.5]). Chosen step: 25.
+- E3b: val_v4 best step 25, runner-up 150, difference +4.3 points [+1.7, +7.0]. Chosen step: 25.
+
+**4B** (SFT start: val_v4 0.778, 35 tokens; val_v4 + v3 val 0.772)
+
+| step | E2 val_v4 acc (tokens) | E2 val_v4 + v3 val | E3b val_v4 acc (tokens) | E3b val_v4 + v3 val |
+|---|---|---|---|---|
+| 25 | **0.845 ± 0.015 (59)** | 0.846 | **0.842 ± 0.017 (69)** | 0.843 |
+| 50 | 0.823 ± 0.020 (48) | 0.830 | 0.787 ± 0.021 (44) | 0.794 |
+| 75 | 0.784 ± 0.033 (33) | 0.784 | 0.751 ± 0.009 (31) | 0.730 |
+| 100 | 0.731 ± 0.029 (21) | 0.707 | 0.706 ± 0.033 (24) | 0.677 |
+| 125 | 0.723 ± 0.025 (19) | 0.694 | 0.700 ± 0.026 (20) | 0.660 |
+| 150 | 0.718 ± 0.028 (19) | 0.690 | 0.700 ± 0.022 (20) | 0.658 |
+
+- E2: val_v4 best step 25, runner-up 50, difference +2.2 points [+0.8, +3.6]. Chosen step: 25.
+- E3b: val_v4 best step 25, runner-up 50, difference +5.4 points [+3.0, +8.0]. Chosen step: 25.
+
+**8B** (SFT start: val_v4 0.759, 22 tokens; val_v4 + v3 val 0.757)
+
+| step | E2 val_v4 acc (tokens) | E2 val_v4 + v3 val | E3b val_v4 acc (tokens) | E3b val_v4 + v3 val |
+|---|---|---|---|---|
+| 25 | **0.770 ± 0.030 (31)** | 0.776 | **0.860 ± 0.008 (67)** | 0.872 |
+| 50 | 0.745 ± 0.022 (18) | 0.737 | 0.848 ± 0.006 (53) | 0.855 |
+| 75 | 0.737 ± 0.006 (13) | 0.709 | 0.833 ± 0.011 (37) | 0.827 |
+| 100 | 0.744 ± 0.011 (13) | 0.713 | 0.818 ± 0.021 (32) | 0.805 |
+| 125 | 0.740 ± 0.011 (13) | 0.706 | 0.813 ± 0.023 (30) | 0.796 |
+| 150 | 0.741 ± 0.012 (13) | 0.708 | 0.806 ± 0.033 (29) | 0.787 |
+
+- E2: val_v4 best step 25, runner-up 50, difference +2.5 points [+1.1, +3.9]. Chosen step: 25.
+- E3b: val_v4 best step 25, runner-up 50, difference +1.2 points [-0.6, +3.0]; not separated, so chosen on val_v4 + v3 val: step 25 (runner-up 50, +1.7 [+0.4, +3.1]). Chosen step: 25.
+
+The rule picks step 25 for both arms at every size. val_v4 separates step 25 from the runner-up for four of the six choices. It does not separate them for 1.7B E2, where steps 125 and 150 tie with step 25 to within a point, or for 8B E3b, where step 50 is 1.2 points behind. In both cases the fallback on val_v4 plus v3 val also picks step 25. For 1.7B E2 that choice is close to arbitrary: on the pooled set step 25 leads step 150 by 0.7 points, CI [-1.0, +2.5]. The 1.7B E2 curve is also not monotone. It drops from step 25 to step 50 and then climbs back to about the step-25 level by step 125. Every other curve falls from step 25 onwards. At 4B the fall is steep (E2 .845 to .718, E3b .842 to .700). At 8B, E2 falls from .770 to about .74 by step 50 and then stays flat; E3b falls from .860 to .806. Tokens fall with accuracy everywhere. At step 25 every arm generates more tokens on val_v4 than its SFT start (8B E2: 31 against 22).
+
+### Test at the chosen steps
+
+Accuracy is mean ± sd over 5 seeds, with mean generated tokens in brackets. CIs are paired bootstraps over questions of the seed-averaged accuracy, in percentage points; p is the exact one-sided permutation test over the 5 + 5 seeds. The 4B rows repeat step 25 of "4B at earlier GRPO steps": the same completions, now chosen by the validation rule rather than by looking at test. The 1.7B step-25 completions are in `gs://tpu-builder1-kwtfs/v4/r1/v4r1-test-1p7b-*/out/` (queue `scripts/queues/v4_r1_test.queue`).
+
+**1.7B**: E2 at step 25, E3b at step 25.
+
+| split | SFT acc (tokens) | E2 acc (tokens) | E3b acc (tokens) | E3b − E2, points [95% CI] | perm. p (E3b > E2) | E2 − SFT, points [95% CI] | E3b − SFT, points [95% CI] |
+|---|---|---|---|---|---|---|---|
+| test | 0.651 (48) | 0.698 ± 0.078 (62) | 0.777 ± 0.011 (83) | +7.9 [+6.2, +9.5] | 0.016 | +4.8 [+2.1, +7.6] | +12.6 [+9.7, +15.7] |
+| ood | 0.583 (46) | 0.600 ± 0.040 (49) | 0.635 ± 0.037 (86) | +3.5 [-0.3, +7.1] | 0.087 | +1.8 [-1.1, +4.7] | +5.3 [+0.7, +9.5] |
+| ood_hard | 0.474 (67) | 0.602 ± 0.104 (85) | 0.732 ± 0.051 (118) | +13.0 [+10.0, +16.1] | 0.020 | +12.8 [+8.6, +17.0] | +25.8 [+21.0, +30.4] |
+| test_v4 | 0.667 (36) | 0.678 ± 0.044 (49) | 0.732 ± 0.016 (78) | +5.4 [+4.2, +6.7] | 0.008 | +1.1 [-1.1, +3.2] | +6.4 [+4.2, +8.7] |
+| ood_v4 | 0.469 (13) | 0.468 ± 0.055 (21) | 0.509 ± 0.012 (113) | +4.2 [+2.1, +6.3] | 0.075 | -0.1 [-2.6, +2.4] | +4.0 [+1.0, +7.0] |
+
+**4B**: E2 at step 25, E3b at step 25.
+
+| split | SFT acc (tokens) | E2 acc (tokens) | E3b acc (tokens) | E3b − E2, points [95% CI] | perm. p (E3b > E2) | E2 − SFT, points [95% CI] | E3b − SFT, points [95% CI] |
+|---|---|---|---|---|---|---|---|
+| test | 0.748 (45) | 0.833 ± 0.016 (69) | 0.834 ± 0.030 (72) | +0.1 [-1.1, +1.3] | 0.468 | +8.4 [+6.1, +10.9] | +8.5 [+5.9, +11.3] |
+| ood | 0.785 (46) | 0.744 ± 0.009 (69) | 0.730 ± 0.017 (77) | -1.4 [-3.0, +0.4] | 0.913 | -4.1 [-7.5, -0.7] | -5.4 [-9.1, -1.8] |
+| ood_hard | 0.711 (67) | 0.873 ± 0.023 (111) | 0.853 ± 0.049 (102) | -1.9 [-3.5, -0.2] | 0.730 | +16.1 [+11.4, +21.1] | +14.2 [+9.3, +19.4] |
+| test_v4 | 0.763 (34) | 0.841 ± 0.009 (58) | 0.842 ± 0.019 (67) | +0.1 [-0.8, +1.0] | 0.484 | +7.7 [+6.0, +9.5] | +7.8 [+5.9, +9.7] |
+| ood_v4 | 0.593 (11) | 0.654 ± 0.032 (67) | 0.671 ± 0.027 (90) | +1.7 [+0.3, +3.1] | 0.167 | +6.1 [+3.8, +8.2] | +7.8 [+5.3, +10.3] |
+
+**8B**: E2 at step 25, E3b at step 25. Pending: the ten step-25 adapters are being scored on the test splits (queue `scripts/queues/v4_r1b_test.queue`, one adapter per spot v6e-1 job).
 
 ## What it shows
 
