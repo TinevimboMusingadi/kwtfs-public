@@ -492,6 +492,7 @@ def probe_study(feats: dict[str, np.ndarray], ids: list[str], samples: dict, tra
       reg = Ridge(alpha=10.0).fit(Z[tr], np.log1p([np.mean(samples[ids[k]][a][1]) for k in tr]))
       t = np.expm1(reg.predict(Z))
       pred[a] = (p, t)
+      print(f"[r4] probe {name} {a} {time.strftime('%H:%M:%S')}", flush=True)
       va = [k for k in val if a in samples[ids[k]]]
       yv = np.array([np.mean(samples[ids[k]][a][0]) >= 0.5 for k in va]).astype(int)
       auroc[a] = (round(float(roc_auc_score(yv, p[va])), 4) if 0 < yv.sum() < len(yv) else None)
@@ -533,7 +534,7 @@ def analyze(args) -> None:
     raise SystemExit(f"{len(texts)} texts are not in the MiniLM cache")
   emb = semantic.CachedEmbedder(no_model, args.embed_cache)
 
-  for size in SIZES:
+  for size in (args.sizes or SIZES):
     bpath = runs / size / "budget.jsonl"
     if not bpath.exists():
       continue
@@ -558,6 +559,17 @@ def analyze(args) -> None:
         think_stats.setdefault("closed", []).append(rec["think_len"] is not None)
         if rec["think_len"] is not None:
           think_stats.setdefault("len", []).append(rec["think_len"])
+    cot = [rec for i in ids for rec in by_id[i]["cot"]]
+    cut = [rec["b"]["256"] for rec in cot if rec["b"]["256"]["how"] == "forced"]
+    rep["cot_hit_256_share"] = round(len(cut) / len(cot), 4)
+    rep["cot_forced_at_256_accuracy"] = round(float(np.mean([r["correct"] for r in cut])), 4)
+    rep["cot_natural_len_median"] = float(np.median([rec["n"] for rec in cot if rec["finished"]]))
+    genre = collections.defaultdict(collections.Counter)
+    for i in tr_ids:
+      genre[items[i].genre][best_arm({a: u_of(*samples[i][a]) for a in ARMS_COT}, ARMS_COT)] += 1
+    rep["train_u_optimal_cot_budget_by_genre"] = {
+        g: {"n": sum(c.values()), **{a: round(c[a] / sum(c.values()), 3) for a in ARMS_COT}}
+        for g, c in sorted(genre.items())}
     rep["think_closed_within_512"] = round(float(np.mean(think_stats["closed"])), 4)
     rep["think_len_median_when_closed"] = (float(np.median(think_stats["len"]))
                                           if think_stats.get("len") else None)
@@ -581,7 +593,7 @@ def analyze(args) -> None:
 
 def main() -> None:
   ap = argparse.ArgumentParser()
-  ap.add_argument("cmd", choices=["sample", "hidden", "check-hidden", "gen", "analyze"])
+  ap.add_argument("cmd", choices=["sample", "hidden", "check-hidden", "gen", "analyze", "merge"])
   ap.add_argument("--pool", default="data/kwtfs/v4/train/train_pool.jsonl")
   ap.add_argument("--val", default="data/kwtfs/v4/val_v4.jsonl")
   ap.add_argument("--items", default="runs/r4/items.jsonl")
@@ -595,6 +607,8 @@ def main() -> None:
   ap.add_argument("--limit", type=int, default=0)
   ap.add_argument("--gcs")
   ap.add_argument("--runs", default="runs/r4")
+  ap.add_argument("--sizes", nargs="*", help="analyze: these sizes only (default all)")
+  ap.add_argument("--merge", nargs="*", help="merge: per-size reports into --out")
   ap.add_argument("--profiles", default="runs/full-v4")
   ap.add_argument("--embed-cache", default="data/kwtfs/v4/embeddings_cache.npz")
   args = ap.parse_args()
@@ -614,6 +628,13 @@ def main() -> None:
     check_hidden(args)
   elif args.cmd == "gen":
     run_gen(args)
+  elif args.cmd == "merge":  # per-size analyze runs (they can run in parallel) -> one report
+    parts = [json.loads(pathlib.Path(f).read_text()) for f in args.merge]
+    out = parts[0]
+    for p in parts[1:]:
+      out["sizes"].update(p["sizes"])
+    out["sizes"] = {s: out["sizes"][s] for s in SIZES if s in out["sizes"]}
+    pathlib.Path(args.out).write_text(json.dumps(out, indent=1))
   else:
     analyze(args)
 

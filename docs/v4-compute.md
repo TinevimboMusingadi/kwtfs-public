@@ -2,6 +2,7 @@
 
 Spend on GCP project tpu-builder1 for the v4 corpus and training work started from this repo, spot prices.
 Only runs named `v4-*` in `gs://tpu-builder1-kwtfs/v4/tpu` (1.7B and 4B), `.../v4/tpu8b` and `.../v4/tpu8b2` (8B), and `.../v4/eval`, `.../v4/eval8b`, `.../v4/eval8b2` and `.../v4/eval8b3` (evaluation) are counted, plus `v4a-*` / `v4a2-*` in `.../v4/evalA` and `.../v4/evalA2` (follow-up A) and `v4*` runs in `.../v4/probeC` (follow-up C: runs `v4c-*` and `v4-rl-4b-e3bh-*`, TPU label `v4c`), and `v4r1-*` in `.../v4/r1` and `v4r1b-*` in `.../v4/r1b` (R1, stopping step chosen on validation; TPU labels `v4r1`, `v4r1b`),
+plus the R4 spot L4 VMs `kwtfs-v4r4-*` (label `kwtfsr4`, outputs in `.../v4/r4`),
 so TPU work by other sessions is never included. Refresh the TPU rows with `scripts/v4_compute.sh`.
 
 Budget for all of v4: $500 GCP, $40 Gemini.
@@ -31,7 +32,8 @@ Budget for all of v4: $500 GCP, $40 Gemini.
 | R1: test, 8B at step 25 (10 one-adapter jobs `v4r1b-test-*`, `kwtfs-orch-r1bt`) | spot v6e-1 | 4.06 | scripts/v4_compute.sh (v4/r1b) |
 | R1: orchestrators `kwtfs-orch-r1`, `-r1t`, `-r1b`, `-r1bt` (13.3 h in all) | GCE e2-small | 0.22 | $0.40/day |
 | **R1 total** (caps: $12 for v4/r1, of which 4.14 used plus 0.06 orchestrators; $18 for v4/r1b, of which 12.10 used plus 0.16 orchestrators; the watchdog estimates, sampled every 10 minutes, were $4.94 and $8.25) | | **about 16.5 of the $30 cap** | |
-| **Total, v4 corpus + training + evaluation + follow-ups A, B and C and R1** | | **about 97.5 of the $500 budget** (main study about 61; follow-up A 4.0, B 8.5, C 6.9, R1 16.5, orchestrators under 0.3) | |
+| R4 stage 1 (2026-12-14): thinking-budget feasibility, 2,043 items (1,500 train-pool + val_v4), cot at 32-256 and native thinking at 128-512, plus last-token hidden states; one VM per size (`kwtfs-v4r4-1-7b` 0.52 h, `-4b` 1.02 h, `-8b` 2.92 h, us-east1-c, no preemptions, all self-deleted) | spot L4 (g2-standard-8) | about 1.34 (4.46 VM-hours x assumed $0.30/h; cap $12) | VM console logs in gs://tpu-builder1-kwtfs/v4/r4/ |
+| **Total, v4 corpus + training + evaluation + follow-ups A, B and C, R1 and R4 stage 1** | | **about 98.8 of the $500 budget** (main study about 61; follow-up A 4.0, B 8.5, C 6.9, R1 16.5, R4 1.3, orchestrators under 0.3) | |
 
 Caps in force: orchestrator (A, finished) stopped at an estimated $80, (B, 8B) at $40, eval at $30, follow-up B training (kwtfs-orch-8b2) at $40 and its eval rerun (kwtfs-orch-eval8b3) at $10, follow-up A at $8 (kwtfs-orch-a) and $2 (kwtfs-orch-a2), follow-up C at $18 (kwtfs-orch-c), R1 at $12 (kwtfs-orch-r1, then $8 for kwtfs-orch-r1t) and $18 (kwtfs-orch-r1b, then $12 for kwtfs-orch-r1bt), using the watchdog's conservative
 rates ($0.52 per v5e chip-hour, $0.66 per v6e chip-hour); real spot rates are $0.359 and $0.584.
