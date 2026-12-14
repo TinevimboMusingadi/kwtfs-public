@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Compute ledger for the v4 runs started from this repo: TPU spot spend per run from the
 # GCS markers each VM writes (scripts/spend.py), for the v4 orchestrator buckets. Only
-# runs named v4-* (v4a-*, v4a2-*, v4c-*, v4r1-*, v4r1b-* in the follow-up buckets) are counted, so other sessions' TPU work is never included.
+# runs named v4-* (v4a-*, v4a2-*, v4c-*, v4r1-*, v4r1b-*, v4r2-* in the follow-up buckets) are counted, so other sessions' TPU work is never included.
 #
 #   scripts/v4_compute.sh            prints per-run hours and USD, and a total per bucket
 set -uo pipefail
@@ -10,7 +10,9 @@ G="env -u CLOUDSDK_AUTH_ACCESS_TOKEN gcloud"
 V=gs://tpu-builder1-kwtfs/v4
 # bucket[|ledger bucket|run prefix]: follow-up B kept one orchestrator ledger in tpu8b2 for its
 # training runs (v4-rl-*) and for the eval it started in eval8b2 (v4-eval-*, preempted 8 times).
-for entry in $V/tpu $V/tpu8b $V/eval $V/eval8b "$V/tpu8b2|$V/tpu8b2|v4-rl-" "$V/eval8b2|$V/tpu8b2|v4-eval-" $V/eval8b3 "$V/evalA||v4a-" "$V/evalA2||v4a2-" "$V/probeC||v4" "$V/r1|$V/r1/val_ledger|v4r1-val-" "$V/r1||v4r1-test-" "$V/r1b|$V/r1b/val_ledger|v4r1b-val-" "$V/r1b||v4r1b-test-"; do
+for entry in $V/tpu $V/tpu8b $V/eval $V/eval8b "$V/tpu8b2|$V/tpu8b2|v4-rl-" "$V/eval8b2|$V/tpu8b2|v4-eval-" $V/eval8b3 "$V/evalA||v4a-" "$V/evalA2||v4a2-" "$V/probeC||v4" "$V/r1|$V/r1/val_ledger|v4r1-val-" "$V/r1||v4r1-test-" "$V/r1b|$V/r1b/val_ledger|v4r1b-val-" "$V/r1b||v4r1b-test-" \
+    "$V/r2|$V/r2/train_ledger|v4r2-rl-" "$V/r2|$V/r2/val_ledger|v4r2-val-" "$V/r2||v4r2-test-" \
+    "$V/r2b|$V/r2b/train_ledger|v4r2-rl-" "$V/r2b|$V/r2b/val_ledger|v4r2-val-" "$V/r2b||v4r2-test-"; do
   IFS='|' read -r bucket ledger prefix <<< "$entry"; ledger=${ledger:-$bucket}; prefix=${prefix:-v4-}
   w=$(mktemp -d); mkdir -p "$w/runs"
   $G storage rsync -r -q "$ledger/orchestrator/runs" "$w/runs" >/dev/null 2>&1
@@ -27,3 +29,8 @@ done
 # The r1 test stage ran on a second orchestrator (kwtfs-orch-r1t, cap $8) after kwtfs-orch-r1 had gone; its
 # ledger mirror would overwrite the val one, so the val ledger was copied to v4/r1/val_ledger first.
 # Likewise the 8B test stage (kwtfs-orch-r1bt, cap $12 of the remaining r1b $18) after copying to v4/r1b/val_ledger.
+# R2 (steps before 25): v4/r2 (1.7B and 4B, orchestrators kwtfs-orch-r2*, label v4r2, cap $12) and v4/r2b
+# (8B, kwtfs-orch-r2b*, label v4r2b, cap $23). Three stages per bucket (train, val, test), one orchestrator at a
+# time. Before the next stage's orchestrator starts, the previous one's ledger mirror (<bucket>/orchestrator/runs)
+# is copied to <bucket>/train_ledger (after training) or <bucket>/val_ledger (after validation). While training
+# is still running its ledger is only in <bucket>/orchestrator/runs.

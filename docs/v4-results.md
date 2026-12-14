@@ -199,6 +199,23 @@ Accuracy is mean ± sd over 5 seeds, with mean generated tokens in brackets. CIs
 
 The 8B step-25 completions are in `gs://tpu-builder1-kwtfs/v4/r1b/v4r1b-test-8b-*/out/` (queue `scripts/queues/v4_r1b_test.queue`, one adapter per spot v6e-1 job; all ten finished, several after preemptions).
 
+## Steps before 25
+
+Added 2026-12-14 (research step R2). In "Stopping step chosen on validation" the rule picked step 25, the earliest saved checkpoint, for both arms at every size, so an earlier step might be better. R2 reruns GRPO for a short schedule that saves a checkpoint every 5 steps and applies the R1 rule to steps 0 to 50.
+
+### Protocol
+
+Fixed and committed before any R2 validation numbers came in. The R1 validation and test numbers at steps 25 to 150 had already been seen.
+
+1. **Training.** Every GRPO run is repeated with the commands of the original runs (`scripts/queues/v4_train_1.queue` for 1.7B and 4B, `v4_train_8b.queue` and `v4_train_8b_followup_b.queue` for 8B): the same SFT LoRA, `rl.jsonl`, config, seeds and reward flags. Only three Tunix overrides are added: `rl_training_config.max_steps=50`, `rl_training_config.checkpointing_options.save_interval_steps=5` and `rl_training_config.checkpointing_options.max_to_keep=20`. The learning-rate schedule does not change, because the configs set `warmup_steps: 10` and `decay_steps: 150` explicitly, and Tunix fills these in from `max_steps` only when they are unset. The β anneal does not change either, because `kwtfs/rewards.py` counts it in scored completions (`KWT_ANNEAL_COMPLETIONS`, default 2880), not in steps. So steps 1 to 50 of a rerun follow the same schedule as steps 1 to 50 of the original run. Sampling on the TPU is not bit-for-bit reproducible, so a rerun is a new draw of the same recipe, not a copy. Runs are named `v4r2-rl-<size>-<arm>-s<seed>`, in `gs://tpu-builder1-kwtfs/v4/r2` (1.7B and 4B, queue `scripts/queues/v4_r2_train.queue`) and `.../v4/r2b` (8B, `v4_r2b_train.queue`), so no original run is touched.
+2. **Adapters.** Steps 5, 10, 15, 20, 25, 30, 40 and 50 of every rerun, exported from the Tunix checkpoints with `scripts/ckpt_to_lora.py`. A step without `commit_success.txt` is stood in for by that seed's nearest committed step, the earlier one on a tie, as in R1. Step 0 is the SFT adapter.
+3. **Validation runs.** Every adapter is scored with `kwtfs.eval.evaluate --controls auto` on val_v4 (540 items) and v3 val (299 items) only, with the labelled files R1 used (`gs://tpu-builder1-kwtfs/v4/r1/val/{1.7B,4B}/val_labelled.jsonl`, `.../v4/r1b/val/8B/val_labelled.jsonl`). The SFT adapter is not scored again: its R1 validation completions are reused.
+4. **Rule (R1, unchanged).** For each size and arm, the candidates are steps 0 (SFT), 5, 10, 15, 20, 25, 30, 40 and 50 of the reruns. The stopping step is the one with the highest mean val_v4 accuracy over the seeds, under auto control. Ties go to the earlier step, so SFT wins a tie. Tokens play no part. For step 0 every seed is the same SFT adapter.
+5. **Separation check (R1, unchanged).** For the chosen step and the runner-up, a paired bootstrap over the val_v4 questions gives a 95% CI for the difference in seed-averaged accuracy. If it includes zero, the same rule is applied to val_v4 plus v3 val (839 items), and that choice is final. Both are reported. If SFT is chosen, that is the result: GRPO at these settings does not beat the SFT start on validation.
+6. **Reproducibility check.** Step 25 of the reruns is compared with step 25 of the original runs on val_v4 and v3 val (R1 numbers): the seed-mean accuracy of each and the per-seed differences. It is reported only and plays no part in the choice.
+7. **Test.** The chosen-step adapters are scored on the five test splits (test ood ood_hard test_v4 ood_v4), auto control, and reported as in R1: E3b vs E2 and each arm vs SFT, with tokens, using `scripts/v4_r1.py test` (exact one-sided permutation test over seeds, paired bootstrap over questions of the seed-averaged accuracy). If the chosen step is 25 for an arm, the rerun's step-25 test numbers are shown next to R1's as a second reproducibility check. If SFT is chosen for an arm, its existing test numbers are used.
+8. **Seeds.** 1.7B and 4B use seeds 0 to 4. 8B uses seeds 0 to 2: at five seeds the 8B estimate for training, validation and test was above its compute cap. With three seeds the smallest possible one-sided permutation p for E3b vs E2 is 1/20 = 0.05.
+
 ## What it shows
 
 The first four bullets use the stopping step chosen on validation (step 25 for both arms at every size; see "Stopping step chosen on validation"). The tables for 1.7B, 4B and 8B at the top of this document are at step 150, the end of the planned schedule.
