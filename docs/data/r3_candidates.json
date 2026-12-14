@@ -1,0 +1,477 @@
+{
+ "spec": "kwtfs/data/r3_pool.py",
+ "generators": [
+  "gen-date",
+  "gen-count",
+  "gen-sort",
+  "gen-units",
+  "gen-multicompare",
+  "gen-compare",
+  "gen-arith"
+ ],
+ "cells": [
+  {
+   "cell": [
+    "gen-date",
+    "between",
+    "('kind', 'between')",
+    "('options_shown', False)",
+    "('span', 'large')",
+    "('steps', 2)"
+   ],
+   "pool_n": 11,
+   "pool_fast": 8,
+   "rate_shrunk": 0.447,
+   "candidates": 200
+  },
+  {
+   "cell": [
+    "gen-date",
+    "between",
+    "('kind', 'between')",
+    "('options_shown', False)",
+    "('span', 'large')",
+    "('steps', 3)"
+   ],
+   "pool_n": 12,
+   "pool_fast": 8,
+   "rate_shrunk": 0.427,
+   "candidates": 200
+  },
+  {
+   "cell": [
+    "gen-date",
+    "after",
+    "('kind', 'after')",
+    "('span', 'large')",
+    "('steps', 1)"
+   ],
+   "pool_n": 22,
+   "pool_fast": 11,
+   "rate_shrunk": 0.387,
+   "candidates": 200
+  },
+  {
+   "cell": [
+    "gen-date",
+    "between",
+    "('kind', 'between')",
+    "('options_shown', True)",
+    "('span', 'large')",
+    "('steps', 3)"
+   ],
+   "pool_n": 12,
+   "pool_fast": 7,
+   "rate_shrunk": 0.381,
+   "candidates": 200
+  },
+  {
+   "cell": [
+    "gen-date",
+    "between",
+    "('kind', 'between')",
+    "('options_shown', True)",
+    "('span', 'large')",
+    "('steps', 2)"
+   ],
+   "pool_n": 11,
+   "pool_fast": 6,
+   "rate_shrunk": 0.352,
+   "candidates": 200
+  },
+  {
+   "cell": [
+    "gen-arith",
+    "arith-5step",
+    "('digits', 2)",
+    "('options_shown', True)",
+    "('steps', 5)"
+   ],
+   "pool_n": 17,
+   "pool_fast": 8,
+   "rate_shrunk": 0.318,
+   "candidates": 200
+  },
+  {
+   "cell": [
+    "gen-date",
+    "weekday",
+    "('kind', 'weekday')",
+    "('span', 'large')",
+    "('steps', 3)"
+   ],
+   "pool_n": 23,
+   "pool_fast": 9,
+   "rate_shrunk": 0.315,
+   "candidates": 200
+  },
+  {
+   "cell": [
+    "gen-date",
+    "between",
+    "('kind', 'between')",
+    "('options_shown', False)",
+    "('span', 'small')",
+    "('steps', 1)"
+   ],
+   "pool_n": 11,
+   "pool_fast": 5,
+   "rate_shrunk": 0.304,
+   "candidates": 200
+  },
+  {
+   "cell": [
+    "gen-date",
+    "between",
+    "('kind', 'between')",
+    "('options_shown', False)",
+    "('span', 'large')",
+    "('steps', 1)"
+   ],
+   "pool_n": 12,
+   "pool_fast": 5,
+   "rate_shrunk": 0.29,
+   "candidates": 200
+  },
+  {
+   "cell": [
+    "gen-compare",
+    "not_more",
+    "('digits', 8)",
+    "('frame', 'not_more')",
+    "('gap', 'small')"
+   ],
+   "pool_n": 14,
+   "pool_fast": 6,
+   "rate_shrunk": 0.267,
+   "candidates": 200
+  },
+  {
+   "cell": [
+    "gen-date",
+    "after",
+    "('kind', 'after')",
+    "('span', 'medium')",
+    "('steps', 3)"
+   ],
+   "pool_n": 22,
+   "pool_fast": 7,
+   "rate_shrunk": 0.262,
+   "candidates": 200
+  },
+  {
+   "cell": [
+    "gen-date",
+    "after",
+    "('kind', 'after')",
+    "('span', 'large')",
+    "('steps', 3)"
+   ],
+   "pool_n": 23,
+   "pool_fast": 7,
+   "rate_shrunk": 0.254,
+   "candidates": 200
+  },
+  {
+   "cell": [
+    "gen-compare",
+    "not_more",
+    "('digits', 9)",
+    "('frame', 'not_more')",
+    "('gap', 'tiny')"
+   ],
+   "pool_n": 12,
+   "pool_fast": 5,
+   "rate_shrunk": 0.246,
+   "candidates": 200
+  },
+  {
+   "cell": [
+    "gen-date",
+    "after",
+    "('kind', 'after')",
+    "('span', 'large')",
+    "('steps', 2)"
+   ],
+   "pool_n": 23,
+   "pool_fast": 6,
+   "rate_shrunk": 0.224,
+   "candidates": 200
+  },
+  {
+   "cell": [
+    "gen-arith",
+    "arith-5step",
+    "('digits', 3)",
+    "('options_shown', True)",
+    "('steps', 5)"
+   ],
+   "pool_n": 17,
+   "pool_fast": 5,
+   "rate_shrunk": 0.207,
+   "candidates": 200
+  },
+  {
+   "cell": [
+    "gen-units",
+    "convert",
+    "('decimals', False)",
+    "('hops', 3)",
+    "('options_shown', False)"
+   ],
+   "pool_n": 35,
+   "pool_fast": 9,
+   "rate_shrunk": 0.204,
+   "candidates": 76
+  },
+  {
+   "cell": [
+    "gen-compare",
+    "not_more",
+    "('digits', 8)",
+    "('frame', 'not_more')",
+    "('gap', 'tiny')"
+   ],
+   "pool_n": 12,
+   "pool_fast": 4,
+   "rate_shrunk": 0.201,
+   "candidates": 200
+  },
+  {
+   "cell": [
+    "gen-date",
+    "yesno",
+    "('kind', 'yesno')",
+    "('span', 'large')",
+    "('steps', 2)"
+   ],
+   "pool_n": 23,
+   "pool_fast": 5,
+   "rate_shrunk": 0.194,
+   "candidates": 200
+  },
+  {
+   "cell": [
+    "gen-arith",
+    "arith-5step",
+    "('digits', 1)",
+    "('options_shown', True)",
+    "('steps', 5)"
+   ],
+   "pool_n": 16,
+   "pool_fast": 4,
+   "rate_shrunk": 0.176,
+   "candidates": 200
+  },
+  {
+   "cell": [
+    "gen-arith",
+    "arith-4step",
+    "('digits', 4)",
+    "('options_shown', True)",
+    "('steps', 4)"
+   ],
+   "pool_n": 17,
+   "pool_fast": 4,
+   "rate_shrunk": 0.17,
+   "candidates": 200
+  },
+  {
+   "cell": [
+    "gen-date",
+    "yesno",
+    "('kind', 'yesno')",
+    "('span', 'large')",
+    "('steps', 3)"
+   ],
+   "pool_n": 22,
+   "pool_fast": 4,
+   "rate_shrunk": 0.168,
+   "candidates": 200
+  },
+  {
+   "cell": [
+    "gen-count",
+    "letters",
+    "('length', 8)",
+    "('options_shown', False)"
+   ],
+   "pool_n": 48,
+   "pool_fast": 9,
+   "rate_shrunk": 0.167,
+   "candidates": 200
+  },
+  {
+   "cell": [
+    "gen-date",
+    "between",
+    "('kind', 'between')",
+    "('options_shown', False)",
+    "('span', 'small')",
+    "('steps', 2)"
+   ],
+   "pool_n": 11,
+   "pool_fast": 2,
+   "rate_shrunk": 0.161,
+   "candidates": 200
+  },
+  {
+   "cell": [
+    "gen-date",
+    "between",
+    "('kind', 'between')",
+    "('options_shown', True)",
+    "('span', 'medium')",
+    "('steps', 1)"
+   ],
+   "pool_n": 12,
+   "pool_fast": 2,
+   "rate_shrunk": 0.154,
+   "candidates": 200
+  },
+  {
+   "cell": [
+    "gen-date",
+    "between",
+    "('kind', 'between')",
+    "('options_shown', False)",
+    "('span', 'medium')",
+    "('steps', 1)"
+   ],
+   "pool_n": 12,
+   "pool_fast": 2,
+   "rate_shrunk": 0.154,
+   "candidates": 200
+  }
+ ],
+ "easy_pool_fast_rate": {
+  "gen-date": 0.056,
+  "gen-count": 0.01,
+  "gen-sort": 0.0,
+  "gen-units": 0.011,
+  "gen-multicompare": 0.0,
+  "gen-compare": 0.0,
+  "gen-arith": 0.006
+ },
+ "selected": 5280,
+ "drops": {
+  "long_prompt": 0,
+  "eval_minhash": 8,
+  "pool_minhash": 122
+ },
+ "written": 5150,
+ "by_arm": {
+  "easy": 274,
+  "yield": 4876
+ },
+ "by_source": {
+  "gen-sort": 40,
+  "gen-arith": 839,
+  "gen-multicompare": 40,
+  "gen-date": 3239,
+  "gen-compare": 640,
+  "gen-units": 116,
+  "gen-count": 236
+ },
+ "eval_hits_examples": [
+  [
+   "gen-count-letters-1-False-3901",
+   [
+    "gen-count-letters-1-True-16",
+    1.0
+   ]
+  ],
+  [
+   "gen-count-letters-1-True-3184",
+   [
+    "gen-count-letters-1-False-41",
+    1.0
+   ]
+  ],
+  [
+   "gen-units-convert-3-False-False-1327",
+   [
+    "gen-units-convert-3-False-False-75",
+    1.0
+   ]
+  ],
+  [
+   "gen-units-convert-3-False-False-171",
+   [
+    "gen-units-convert-3-False-True-18",
+    1.0
+   ]
+  ],
+  [
+   "gen-units-convert-3-False-False-2307",
+   [
+    "gen-units-convert-3-False-False-97",
+    1.0
+   ]
+  ],
+  [
+   "gen-units-convert-3-False-False-2573",
+   [
+    "gen-units-convert-3-False-False-21",
+    1.0
+   ]
+  ],
+  [
+   "gen-units-convert-3-False-False-425",
+   [
+    "gen-units-convert-3-False-False-21",
+    1.0
+   ]
+  ],
+  [
+   "gen-units-convert-3-False-False-633",
+   [
+    "gen-units-convert-3-False-True-18",
+    1.0
+   ]
+  ]
+ ],
+ "pool_dup_examples": [
+  [
+   "gen-arith-arith-1step-2-1-False-1003",
+   "gen-arith-arith-1step-2-1-False-1639"
+  ],
+  [
+   "gen-count-letters-1-False-2861",
+   "gen-count-letters-1-False-99"
+  ],
+  [
+   "gen-count-letters-1-True-1632",
+   "gen-count-letters-1-True-38"
+  ],
+  [
+   "gen-date-weekday-small-1-weekday-7-1884",
+   "gen-date-weekday-small-1-weekday-7-2164"
+  ],
+  [
+   "gen-units-convert-3-False-False-1001",
+   "gen-units-convert-3-False-False-1153"
+  ],
+  [
+   "gen-units-convert-3-False-False-1019",
+   "gen-units-convert-3-False-False-419"
+  ],
+  [
+   "gen-units-convert-3-False-False-1053",
+   "gen-units-convert-3-False-False-1521"
+  ],
+  [
+   "gen-units-convert-3-False-False-1075",
+   "gen-units-convert-3-False-False-321"
+  ],
+  [
+   "gen-units-convert-3-False-False-1143",
+   "gen-units-convert-3-False-False-5"
+  ],
+  [
+   "gen-units-convert-3-False-False-1185",
+   "gen-units-convert-3-False-False-93"
+  ]
+ ],
+ "sha256": "c75d0801edabe3bfbd5f8bb6ff7207483f3810a9153d1fc155a2d1bb530635af"
+}
