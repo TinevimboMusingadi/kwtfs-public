@@ -46,7 +46,8 @@ Pool (build). Target 5,542 prompts, a third (1,847) fast-clear at 4B:
 3. the rest of the pool: the non-fast items of rl_4B.jsonl, sampled by hashed id
    within source x class (cot-clear, contested) in proportion, so the non-fast part
    keeps its old mix.
-No SFT item enters the RL pool. Labels: labels.label on the 4B profile (soft jev).
+No SFT item enters the RL pool, and no item that near-copies an evaluation or
+validation item (val_r1 rule; in the v4 pool, the few R1 found). Labels: labels.label on the 4B profile (soft jev).
 Utilities: mode_value.annotate with MiniLM features over the SFT items plus the new
 RL items (5 folds, seed 0), exactly as select_v4 does over its SFT + RL items.
 The build first reruns that procedure on the original SFT + RL items and checks it
@@ -254,7 +255,17 @@ def cmd_build(args) -> None:
   rl_tokens = lambda it: len(tok.encode(
       fmt.chat_prompt(fmt.render_question(it.question, it.options), "auto")).ids)
 
-  is_fast = lambda i: stats[i]["cls"] == "fast"
+  # items that near-copy an evaluation or validation item (val_r1 rule) never enter the pool;
+  # in the v4 pool these are the few R1 found (letter counts, a QuaRTz flip twin)
+  by_split = collections.defaultdict(list)
+  for it in items.values():
+    by_split[it.split].append(it)
+  maybe = [it for i, it in items.items() if i in stats and (
+      i in cands or (it.split == "pool" and split.get(i) != "sft"))]
+  excluded = {s: overlap(maybe, by_split[s])["hits"] for s in EVAL_SPLITS}
+  banned = {i for v in excluded.values() for i in v}
+
+  is_fast = lambda i: stats[i]["cls"] == "fast" and i not in banned
   n_fast = round(FAST_SHARE * args.target)
   fast_old = [i for i in old_rl if is_fast(i)]
   fast_unsel = [i for i, it in items.items() if it.split == "pool" and i not in split
@@ -273,7 +284,7 @@ def cmd_build(args) -> None:
   fast_new = (interleave(solvable, key) + interleave(other, key))[:want_new]
   fast = fast_old + fast_unsel + fast_new
   # the rest: non-fast items of the old RL pool, in proportion within source x class
-  rest_pool = [i for i in old_rl if not is_fast(i)]
+  rest_pool = [i for i in old_rl if stats[i]["cls"] != "fast" and i not in banned]
   n_rest = args.target - len(fast)
   rest = interleave(rest_pool, lambda i: (items[i].source, stats[i]["cls"]))[:n_rest]
   new_rl = sorted(fast + rest, key=_h)
@@ -281,9 +292,6 @@ def cmd_build(args) -> None:
   assert not set(new_rl) & set(sft)
 
   # overlap checks (val_r1 rule) against every evaluation and validation split and the SFT items
-  by_split = collections.defaultdict(list)
-  for it in items.values():
-    by_split[it.split].append(it)
   rl_items = [items[i] for i in new_rl]
   checks = {s: overlap(rl_items, by_split[s]) for s in EVAL_SPLITS}
   checks["sft"] = overlap(rl_items, [items[i] for i in sft])
@@ -327,6 +335,8 @@ def cmd_build(args) -> None:
                    k: round(float(np.mean([p_best(i) >= 0.5 for i in v])), 3)
                    for k, v in (("old_rl", fast_old), ("pool_unselected", fast_unsel),
                                 ("generator_new", fast_new)) if v}},
+      "excluded_eval_overlap": {s: v for s, v in excluded.items() if v},
+      "excluded_from_old_rl": sorted(banned & set(old_rl)),
       "rest_from_old_rl": len(rest), "old_rl_dropped": len(set(old_rl) - set(new_rl)),
       "candidates": {"profiled": sum(i in stats for i in cands), "n": len(cands),
                      "by_arm": {a: {"n": sum(c.meta["r3_arm"] == a for c in cands.values()),
