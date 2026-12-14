@@ -85,7 +85,7 @@ What the table shows:
 - **Forcing an answer at the cap is a free gain.**
   - 6-13% of cot samples hit 256 tokens. Today those score as wrong.
   - Forcing an answer gets 32-45% of them right.
-  - That lifts always-cot accuracy by 2.7-4.4 points (cot (today) against cot 256 forced) at the same token cost.
+  - That lifts the accuracy of the forced-cot control by 2.7-4.4 points (cot (today) against cot 256 forced) at the same token cost.
   - It needs no training: an evaluation and runtime change.
 - **Native thinking is much less token-efficient** than the cot prompt at this scale of budget.
   - Within 512 tokens, the thinking closes on its own in only 39-47% of samples. The median closing length is 300-345 tokens.
@@ -183,7 +183,7 @@ Not at these budgets and this token price.
 
 **What is worth doing instead.**
 - **Force an answer at the cot cap**, in evaluation and in the runtime. This is a training-free change.
-  - Today a cot that reaches 256 tokens gets no answer. Forcing "<answer>" there lifts always-cot accuracy by 2.7-4.4 points at the same token cost.
+  - Today a cot that reaches 256 tokens gets no answer. Forcing "<answer>" there lifts the accuracy of the forced-cot control by 2.7-4.4 points at the same token cost.
   - It should also help the trained routers, which start most answers in cot.
   - It changes the evaluation protocol, so earlier results would need to be rescored. That is why it needs the author's decision.
 - **If budgets are still wanted, measure more before building.** Re-measure with K = 8 (or 16) on a few thousand items, using cot 64 and cot 256 only, to see whether a two-level budget survives the split-half test. That costs about 2-3 L4-hours for 1.7B and 8B together, under $1.
