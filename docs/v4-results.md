@@ -308,3 +308,29 @@ Mix at 4B, before (`rl_4B.jsonl`) and after (R3), for the whole pool and for the
 | after, first 200 | .305 | .415 | .280 | .175 / .380 / .445 | .045 / .260 | .330 |
 
 The first 200 prompts are 30.5% fast-clear (61 of 200), against 33.3% overall. That is within sampling noise of a third, and the order was not changed. Most of the new fast-clear items are direct-clear. Sources: gen-date rises from 4.0% to 12.8% of the pool and gen-arith from 1.6% to 6.6%. The others fall slightly (math 11.4% to 10.1%, gsm8k 10.6% to 8.6%, bev-decision 9.6% to 8.8%). Skills: date-arithmetic rises from 4.0% to 12.8%, and multi-step arithmetic stays at about 22%. The probe trained on the new mix routes val_v4 about as well as before (router utility .831 against .839; oracle .884). On the RL prompts it ranks a fast mode first more often: cot 74% against 84%, direct 16% against 6%.
+
+### Training
+
+All ten runs reached step 50 with every checkpoint (5 to 50) committed, so no stand-ins were needed. Exporting step 50 with `scripts/ckpt_to_lora.py` reproduces each run's end-of-run `out/lora.npz` exactly. Spot capacity for v5litepod-4 was scarce, and all runs ran in us-east1-c. Four runs (e2-s4, e3b-s0, e3b-s3, e3b-s4) lost earlier attempts, either to preemption or to the first orchestrator's $10.5 watchdog cap. None of those attempts had reached step 5, so no checkpoint existed, and the runs restarted from step 0 on a second orchestrator (`scripts/queues/v4_r3_train_b.queue`).
+
+Every run's final job log shows one GRPO process logging all 50 steps. So no run resumed from a mid-run checkpoint. That matters for E3b, because the β anneal in `kwtfs/rewards.py` lives in the process and restarts on a resume (found in R2). No R3 seed is affected.
+
+### Validation curves and chosen steps
+
+Mean val_v4 accuracy ± sd over the 5 seeds, with mean generated tokens in brackets, the mean share of cot as the first mode on val_v4, and the seed-mean accuracy on val_v4 plus v3 val (839 items). The chosen step is in bold. SFT start: val_v4 0.778 (35 tokens, cot first on 27%), val_v4 + v3 val 0.772. Raw numbers are in `r3_pool.select` in [data/v4_results.json](data/v4_results.json) and in [data/r3_select_4B.json](data/r3_select_4B.json). Completions are in `gs://tpu-builder1-kwtfs/v4/r3/v4r3-val-4b-*/out/` (queue `scripts/queues/v4_r3_val.queue`).
+
+| step | E2 val_v4 acc (tokens) | E2 cot first | E2 val_v4 + v3 val | E3b val_v4 acc (tokens) | E3b cot first | E3b val_v4 + v3 val |
+|---|---|---|---|---|---|---|
+| 5 | 0.776 ± 0.007 (35) | .27 | 0.764 | 0.777 ± 0.006 (36) | .28 | 0.768 |
+| 10 | 0.787 ± 0.018 (39) | .33 | 0.778 | 0.812 ± 0.028 (47) | .42 | 0.807 |
+| 15 | 0.804 ± 0.036 (46) | .44 | 0.800 | 0.852 ± 0.022 (66) | .73 | 0.856 |
+| 20 | 0.832 ± 0.027 (57) | .64 | 0.838 | **0.857 ± 0.007 (79)** | .99 | 0.861 |
+| 25 | **0.832 ± 0.019 (58)** | .70 | 0.840 | 0.857 ± 0.007 (75) | 1.00 | 0.856 |
+| 30 | 0.824 ± 0.015 (54) | .69 | 0.834 | 0.854 ± 0.009 (68) | 1.00 | 0.853 |
+| 40 | 0.816 ± 0.032 (51) | .78 | 0.826 | 0.840 ± 0.007 (58) | 1.00 | 0.847 |
+| 50 | 0.795 ± 0.053 (41) | .72 | 0.800 | 0.804 ± 0.018 (48) | 1.00 | 0.815 |
+
+- E2: on val_v4, steps 20 and 25 have the same seed-mean accuracy, so the tie rule picks 20. The difference is +0.0 points [-0.7, +0.7], so the two are not separated, and the choice falls to val_v4 + v3 val. There step 25 leads step 20 by +0.2 points [-0.4, +0.8]. Chosen step: 25. The choice between 20 and 25 is arbitrary in practice.
+- E3b: on val_v4, step 20 leads step 25 by +0.1 points [-0.8, +0.9], not separated. On val_v4 + v3 val step 20 leads by +0.5 [-0.3, +1.2]. Chosen step: 20.
+
+On val_v4, E3b is above E2 from step 10 on, by 2.5 points at step 20 and 2.5 at step 25. On the original pool (R1) the two arms were level at step 25 (E2 .845, E3b .842). Both R3 arms peak lower than the original-pool E2 on val_v4 (.832 and .857 against .845). From step 20 on, E3b picks cot as its first mode on 99-100% of val_v4 questions, despite the pool now being a third fast-clear. E2 picks cot on 64-78%.
