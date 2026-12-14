@@ -29,7 +29,7 @@ done
 # The r1 test stage ran on a second orchestrator (kwtfs-orch-r1t, cap $8) after kwtfs-orch-r1 had gone; its
 # ledger mirror would overwrite the val one, so the val ledger was copied to v4/r1/val_ledger first.
 # Likewise the 8B test stage (kwtfs-orch-r1bt, cap $12 of the remaining r1b $18) after copying to v4/r1b/val_ledger.
-# R2 (steps before 25): v4/r2 (1.7B and 4B, orchestrators kwtfs-orch-r2*, label v4r2, cap $12) and v4/r2b
+# R2 (steps before 25): v4/r2 (1.7B and 4B, orchestrators kwtfs-orch-r2*, label v4r2, cap $17) and v4/r2b
 # (8B, kwtfs-orch-r2b*, label v4r2b, cap $23). Three stages per bucket (train, val, test), one orchestrator at a
 # time. Before the next stage's orchestrator starts, the previous one's ledger mirror (<bucket>/orchestrator/runs)
 # is copied to <bucket>/train_ledger (after training) or <bucket>/val_ledger (after validation). While training
