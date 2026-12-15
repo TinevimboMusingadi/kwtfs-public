@@ -1,0 +1,9 @@
+# Abstract draft for Deep Learning Indaba 2027 (abstract deadline 20 Dec 2026, paper 28 Dec 2026)
+
+## Title
+
+Knowing When to Think Fast or Slow: Learning Per-Question Reasoning Modes at Test Time
+
+## Abstract (about 250 words)
+
+Language models now answer in different ways. Earlier models such as GPT-4 answer directly. Reasoning models such as OpenAI o1 and DeepSeek-R1 write a long chain of thought first. Hybrid models let the user, or the model itself, turn thinking on or off. A single backbone can already produce three behaviours: a decision read from one forward pass, a short direct answer, or step-by-step reasoning. What remains open is which one to use for each question. We train Qwen3 models at 1.7B, 4B and 8B parameters to choose among these three modes per question, trading accuracy against generated tokens. Labels come from profiling each model in every mode. Training is a supervised warm start followed by GRPO. We compare an outcome-only reward with one that adds a regret term against a probe's estimate of the best mode. Each arm has five seeds, and the stopping step is chosen on a validation split before any test result is read. Validation stops training early, at step 25 of a planned 150, because longer training overtrains. At 8B the regret reward wins on all five test sets. It reaches 88.9% against 79.0% on a held-out test set, and 94.5% against 76.6% on a hard out-of-domain set (p = .004). It also wins on three of five sets at 1.7B. At 4B it helps only when the RL pool holds more questions where a fast mode is best. At 8B the model that chooses its own mode matches the same model forced to always reason. The gains come from correcting routing, not from cheaper answers. Per-question thinking budgets add nothing over the three modes. The whole study cost about US$151 on spot cloud accelerators.
