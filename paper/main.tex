@@ -24,7 +24,7 @@
 \maketitle
 
 \begin{abstract}
-A language model that can answer in a single forward pass, in a few words, or after step-by-step reasoning should choose among these modes per question. We train Qwen3 models at 1.7B, 4B and 8B parameters to make this choice. Labels come from measuring each model in every mode (capability profiling). Training is a short supervised warm start followed by GRPO, and we compare two rewards. One rewards only the outcome. The other adds a regret term that scores the chosen mode against a probe's estimate of the best mode for the question. Every arm has five seeds, and the GRPO stopping step is chosen on a held-out validation split, by a rule fixed before test results were read. Validation picks an early stopping point (step 25 of a planned 150) for both rewards at every size; training to the planned end overtrains, and accuracy and answer length fall together. At the validated step the regret reward beats the outcome-only reward on all five test sets at 8B. On the sealed v3 test set it scores 88.9\% against 79.0\%, and on a hard out-of-domain set 94.5\% against 76.6\% ($p=.004$ for both, exact permutation test over seeds). It also wins on three of five sets at 1.7B, while at 4B the two rewards are level. At 1.7B and 8B the regret-reward models beat supervised fine-tuning alone on every test set. At 8B, choosing its own mode, the regret-reward model matches the fine-tuned model forced to always reason. These gains come from fixing routing, and they use more tokens than supervised fine-tuning alone. A feasibility study finds that adding per-question thinking budgets does not improve routing over the three modes. The whole study cost about US\$100 on spot accelerators.
+A language model that can answer in a single forward pass, in a few words, or after step-by-step reasoning should choose among these modes per question. We train Qwen3 models at 1.7B, 4B and 8B parameters to make this choice. Labels come from measuring each model in every mode (capability profiling). Training is a short supervised warm start followed by GRPO, and we compare two rewards. One rewards only the outcome. The other adds a regret term that scores the chosen mode against a probe's estimate of the best mode for the question. Every arm has five seeds, and the GRPO stopping step is chosen on a held-out validation split, by a rule fixed before test results were read. Validation picks an early stopping point (step 25 of a planned 150) for both rewards at every size; training to the planned end overtrains, and accuracy and answer length fall together. At the validated step the regret reward beats the outcome-only reward on all five test sets at 8B. On the sealed v3 test set it scores 88.9\% against 79.0\%, and on a hard out-of-domain set 94.5\% against 76.6\% ($p=.004$ for both, exact permutation test over seeds). It also wins on three of five sets at 1.7B. At 4B the two rewards are level, but when a third of the 4B RL pool is made of questions where a fast mode is best, the regret reward wins on the two hardest out-of-domain sets ($p=.004$). At 1.7B and 8B the regret-reward models beat supervised fine-tuning alone on every test set. At 8B, choosing its own mode, the regret-reward model matches the fine-tuned model forced to always reason. These gains come from fixing routing, and they use more tokens than supervised fine-tuning alone. A feasibility study finds that adding per-question thinking budgets does not improve routing over the three modes. The whole study cost about US\$116 on spot accelerators.
 \end{abstract}
 
 \section{Introduction}
@@ -265,6 +265,27 @@ Qwen3-4B hidden state & .840 & .759 / .805 / .867 \\
 
 The hidden-state probe predicts correctness much better, but it picks modes no better. Retrained with it, \Ethree\ gains 3--7 points over the MiniLM \Ethree\ (v3 test $+7.2$, $p=.040$; v4 test $+3.2$, $p=.036$). That brings it level with \Etwo, but it does not beat \Etwo.
 
+\paragraph{A fast-heavy RL pool.} The 4B RL pool has the smallest share of items where a fast mode is clearly best (8\%). To test whether this is why \Ethree\ does not help at 4B, we rebuilt the 4B RL pool so that a third of its items are fast-clear, adding 5{,}150 newly profiled generator items (mostly date and arithmetic, so the skill mix changes too). We retrained both rewards for five seeds over 50 steps, scored every fifth step on validation and chose the stopping step by the same rule. \Etwo\ stops at step 25 and \Ethree\ at step 20; for both, val\_v4 alone could not separate the top two steps, so the pooled set decided. Table~\ref{tab:r3} gives test accuracy.
+
+\begin{table}[t]
+\centering\small
+\caption{4B with a fast-heavy RL pool: test accuracy, mean over five seeds, at the validated steps (\Etwo\ 25, \Ethree\ 20). $\Delta$ is \Ethree\ $-$ \Etwo\ in points with a question-bootstrap 95\% CI; $p$ is the exact one-sided permutation test over seeds. The last column is $\Delta$ on the original pool at step 25.}
+\label{tab:r3}
+\begin{tabular}{lccccrc}
+\toprule
+split & SFT & \Etwo & \Ethree & $\Delta$ [95\% CI] & $p$ & original $\Delta$ \\
+\midrule
+v3 test & .748 & .829 & .840 & $+1.1$ [$+0.0$, $+2.3$] & .135 & $+0.1$ \\
+v3 OOD & .785 & .767 & .744 & $-2.3$ [$-4.5$, $-0.2$] & .984 & $-1.4$ \\
+hard OOD & .711 & .829 & .895 & $+6.6$ [$+4.4$, $+8.7$] & .004 & $-1.9$ \\
+v4 test & .763 & .844 & .854 & $+1.0$ [$+0.1$, $+1.9$] & .052 & $+0.1$ \\
+v4 OOD & .593 & .655 & .705 & $+5.0$ [$+3.4$, $+6.5$] & .004 & $+1.7$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+With the fast-heavy pool, \Ethree\ pulls ahead of \Etwo\ on hard OOD and v4 OOD ($p=.004$ for both), is level on v3 test and v4 test, and is behind on v3 OOD. Its seeds are much tighter (s.d.\ .006--.010 against .009--.069 for \Etwo). The gain does not come from faster routing: \Ethree\ still starts 97--100\% of answers in reasoning mode and uses more tokens than \Etwo\ (78--123 against 56--94). As at 8B, the advantage shows on the hard and out-of-domain sets, where reasoning pays. The comparison with the original pool crosses two training campaigns, so it has no seed-level test.
+
 \section{Do per-question thinking budgets help?}\label{sec:budget}
 
 A natural extension is to let the model also choose how long to reason. We tested this before building it into training. On 2{,}043 questions (1{,}500 from the training pool plus all of val\_v4), with four samples per budget, we profiled each size at:
@@ -282,7 +303,7 @@ One finding is useful for evaluation. 6--13\% of reasoning samples hit the 256-t
 
 \section{Discussion}
 
-\paragraph{Does the regret reward scale?} Under the validated protocol it helps at 1.7B and 8B, and at 8B the effect is large and consistent. It does not help at 4B. The 4B pool has the smallest share of items where a fast mode is clearly best (8\%, against 20\% at 1.7B and 12\% at 8B). This leaves the reward little to teach, and \Etwo\ already reasons on most items.
+\paragraph{Does the regret reward scale?} Under the validated protocol it helps at 1.7B and 8B, and at 8B the effect is large and consistent. On the original pool it does not help at 4B. That pool has the smallest share of items where a fast mode is clearly best (8\%, against 20\% at 1.7B and 12\% at 8B). When a third of the 4B RL pool is fast-clear, \Ethree\ beats \Etwo\ on the two hardest out-of-domain sets (Section~\ref{sec:ablations}). The pool's mix matters, but not in the expected way: the richer pool does not teach the model to answer fast. It mainly makes \Ethree\ a more stable reasoner.
 
 \paragraph{Relation to the earlier result.} At the validated step, 4B reaches close to the earlier v3 accuracy on the same sealed test (83.3\% and 83.4\%, against 85.7\% and 88.6\%), but \Ethree's lead over \Etwo\ does not reproduce at 4B. The v3 runs used a different corpus, a hidden-state probe and one fixed schedule.
 
@@ -313,7 +334,7 @@ One finding is useful for evaluation. 6--13\% of reasoning samples hit the 256-t
 \begin{itemize}
   \item \textbf{Seeds.} Five seeds per arm put the smallest permutation $p$ at .004, and some differences rest on few seeds with large spread.
   \item \textbf{Stopping step.} It is chosen from six saved checkpoints, and the earliest one won everywhere, so an earlier step might do better. For two of six choices val\_v4 alone could not separate the top steps.
-  \item \textbf{Ablation coverage.} The probe ablation is at 4B and step 150 only.
+  \item \textbf{Ablation coverage.} The probe ablation is at 4B and step 150 only. The fast-heavy pool was tried at 4B only, and it changes the skill mix along with the label mix.
   \item \textbf{Evaluation sample.} v4 OOD is scored on a fixed 1{,}200-item sample.
   \item \textbf{SFT baseline.} SFT is one run per size.
   \item \textbf{Resumed runs.} The regret weight's anneal counter restarts when a run resumes from a mid-run checkpoint, which affected one 8B \Ethree\ seed in the main study.
@@ -338,10 +359,11 @@ SFT and GRPO, 8B seeds 0--2 (TPU v6e) & 22 \\
 Evaluation of the main runs & 5 \\
 Follow-ups (training length, 8B seeds 3--4, probe ablation) & 19 \\
 Stopping-step validation and test & 17 \\
+Fast-heavy 4B pool (profiling, training, validation, test) & 17 \\
 Thinking-budget feasibility study & 1 \\
 Orchestration and one wasted idle VM & 7 \\
 \midrule
-Total & about 100 \\
+Total & about 116 \\
 \bottomrule
 \end{tabular}
 \end{table}
