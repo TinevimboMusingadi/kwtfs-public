@@ -2,16 +2,18 @@
 
 ## Title
 
-Knowing When to Think Fast or Slow: Learning to Choose a Reasoning Mode per Question
+Knowing When to Think Fast or Slow at Test Time
 
-## Abstract (draft 2)
+## Abstract (draft 3, framing from the project blog)
 
-Today a language model can answer a question in three ways. It can make a type-safe decision: one forward pass, with the answer constrained to a fixed set of options, as in the enum outputs of the Gemini API. It can answer directly, as GPT-4 and other chat models did before reasoning models. Or it can reason step by step before answering, as OpenAI o1 and DeepSeek-R1 do. Frontier systems have begun to choose between fast and slow. GPT-5 routes each request to a fast model or a thinking model, Gemini 2.5 Flash sets its own thinking budget, and Claude 3.7 Sonnet switches thinking on and off within one model. These choices happen inside closed systems, and they choose between thinking and not thinking only. We show that one small open model can learn to choose among all three modes for each question. It trades accuracy against the tokens it generates. We profile Qwen3 models at 1.7B, 4B and 8B parameters in every mode to label which mode is best for each question. We then train each model with a short supervised warm start followed by GRPO. A regret reward, which scores the chosen mode against a probe's estimate of the best one, beats an outcome-only reward at 8B on all five test sets. It reaches 94.5% against 76.6% on a hard out-of-domain set (p = .004 over five seeds). At 8B the model that picks its own mode matches the same model forced to always reason. The stopping step is chosen on validation before any test result is read, and longer training hurts. The regret reward also helps at 1.7B, and at 4B once more fast-answerable questions are in training. The whole study ran for about US$151 on spot cloud accelerators.
+Language models have answered questions in three ways. Chat models of the GPT-3.5 and Gemini 1.0 era answered directly by default, and reasoned step by step only when the prompt asked them to. Today's reasoning models go the other way and write a chain of thought before every answer, even when the question needs none. The current fixes sit outside the model: a thinking switch or token budget set by the user, or a router that sends each request to a fast model or a thinking model. Decision models such as TypeSafe AI's Jev and Google's Gemini Decision 1 have gone further in the fast direction: they generate no text at all, and return a probability for each of a fixed set of options from a single forward pass.
+
+We ask whether one model can make this choice itself, question by question: decide in one step, answer in a few words, or reason first. We measure Qwen3 models at 1.7B, 4B and 8B parameters in every mode, so that each question is labelled with the mode that works best for that model. We then train each model with a short supervised warm start followed by GRPO. A regret reward charges the policy for the measured utility its chosen mode gave up. Each arm has five seeds, and the stopping step is chosen on validation before any test result is read. At 8B the regret reward beats an outcome-only reward on all five test sets: 88.9% against 79.0% on a sealed test set, and 94.5% against 76.6% on a hard out-of-domain set (p = .004 for both). There, the model that chooses its own mode matches the same model forced to always reason. The regret reward also helps at 1.7B, and at 4B once more questions in training favour a fast mode. The gains come from sending questions to reasoning when reasoning pays, not from cheaper answers. The whole study cost about US$151 on spot cloud accelerators.
 
 ## Sources for the framing (checked 2026-12-15)
 
-- Gemini enum structured output: https://ai.google.dev/gemini-api/docs/structured-output
-- GPT-5 router between a fast model and a thinking model: https://openai.com/index/gpt-5-system-card (arXiv 2601.03267)
-- Gemini 2.5 Flash dynamic thinking budget: https://developers.googleblog.com/en/start-building-with-gemini-25-flash
-- Claude 3.7 Sonnet, one hybrid reasoning model with standard and extended thinking: https://www.anthropic.com/news/claude-3-7-sonnet
-- Closest academic work on per-query fast/slow routing: https://arxiv.org/abs/2508.16636 ; System 1 / System 2 alignment: https://arxiv.org/abs/2502.12470
+- Project blog, whose abstract this follows: https://tinevimbomusingadi.github.io/kwtfs-blog/
+- Jev (TypeSafe AI): https://vercel.com/ai-gateway/models/typesafe-ai/jev.md ; https://arxiv.org/abs/2609.26758
+- Gemini Decision 1 (Google): https://www.datacamp.com/blog/gemini-decision-1 ; https://thenewstack.io/google-gemini-decisions-api/
+- GPT-5 router between a fast and a thinking model: https://openai.com/index/gpt-5-system-card
+- Thinking switch and budget: Claude 3.7 Sonnet https://www.anthropic.com/news/claude-3-7-sonnet ; Gemini 2.5 Flash https://developers.googleblog.com/en/start-building-with-gemini-25-flash
