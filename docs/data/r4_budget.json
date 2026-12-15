@@ -1,0 +1,1800 @@
+{
+ "design": {
+  "lambda": 0.0005,
+  "k": 4,
+  "temperature": 0.7,
+  "cot_budgets": [
+   32,
+   64,
+   128,
+   256
+  ],
+  "think_budgets": [
+   128,
+   256,
+   512
+  ],
+  "force_tokens": 12,
+  "cot_suffix": "\n<answer>",
+  "think_cut_suffix": "\n\nI have to give the final answer now.\n</think>\n\n<answer>",
+  "think_closed_suffix": "\n\n<answer>",
+  "items": 2043,
+  "train_sample": 1500,
+  "val_v4": 543
+ },
+ "sizes": {
+  "1.7B": {
+   "train_sample": {
+    "n": 1500,
+    "accuracy": {
+     "jev": 0.401,
+     "direct": 0.3122,
+     "cot32": 0.359,
+     "cot64": 0.4678,
+     "cot128": 0.596,
+     "cot256": 0.654,
+     "think128": 0.4498,
+     "think256": 0.5828,
+     "cot_profile": 0.6112,
+     "think512": 0.7215
+    },
+    "mean_tokens": {
+     "jev": 1.0,
+     "direct": 10.5,
+     "cot32": 36.8,
+     "cot64": 64.1,
+     "cot128": 97.3,
+     "cot256": 126.4,
+     "think128": 132.6,
+     "think256": 253.1,
+     "cot_profile": 125.0,
+     "think512": 433.3
+    },
+    "u_optimal_share": {
+     "cot_budgets": {
+      "cot32": 0.462,
+      "cot64": 0.1913,
+      "cot128": 0.2093,
+      "cot256": 0.1373
+     },
+     "modes_plus_cot_budgets": {
+      "jev": 0.2193,
+      "direct": 0.246,
+      "cot32": 0.1573,
+      "cot64": 0.1273,
+      "cot128": 0.15,
+      "cot256": 0.1
+     },
+     "everything": {
+      "jev": 0.1967,
+      "direct": 0.23,
+      "cot32": 0.1373,
+      "cot64": 0.1033,
+      "cot128": 0.1207,
+      "cot256": 0.0773,
+      "think128": 0.0293,
+      "think256": 0.0287,
+      "think512": 0.0767
+     }
+    },
+    "oracle": {
+     "cot_budgets": {
+      "n": 1500,
+      "fixed": {
+       "cot32": 0.3406,
+       "cot64": 0.4358,
+       "cot128": 0.5474,
+       "cot256": 0.5908
+      },
+      "best_fixed": "cot256",
+      "best_fixed_u": 0.5908,
+      "oracle_u": 0.6854,
+      "oracle_split_half_u": 0.6055
+     },
+     "think_budgets": {
+      "n": 1500,
+      "fixed": {
+       "think128": 0.3835,
+       "think256": 0.4563,
+       "think512": 0.5048
+      },
+      "best_fixed": "think512",
+      "best_fixed_u": 0.5048,
+      "oracle_u": 0.6342,
+      "oracle_split_half_u": 0.5863
+     },
+     "three_mode_today": {
+      "n": 1500,
+      "fixed": {
+       "jev": 0.3196,
+       "direct": 0.307,
+       "cot_profile": 0.5486
+      },
+      "best_fixed": "cot_profile",
+      "best_fixed_u": 0.5486,
+      "oracle_u": 0.7469,
+      "oracle_split_half_u": 0.7358
+     },
+     "three_mode_forced256": {
+      "n": 1500,
+      "fixed": {
+       "jev": 0.3196,
+       "direct": 0.307,
+       "cot256": 0.5908
+      },
+      "best_fixed": "cot256",
+      "best_fixed_u": 0.5908,
+      "oracle_u": 0.7562,
+      "oracle_split_half_u": 0.7351
+     },
+     "modes_plus_cot_budgets": {
+      "n": 1500,
+      "fixed": {
+       "jev": 0.3196,
+       "direct": 0.307,
+       "cot32": 0.3406,
+       "cot64": 0.4358,
+       "cot128": 0.5474,
+       "cot256": 0.5908
+      },
+      "best_fixed": "cot256",
+      "best_fixed_u": 0.5908,
+      "oracle_u": 0.7847,
+      "oracle_split_half_u": 0.7316
+     },
+     "modes_plus_think_budgets": {
+      "n": 1500,
+      "fixed": {
+       "jev": 0.3196,
+       "direct": 0.307,
+       "think128": 0.3835,
+       "think256": 0.4563,
+       "think512": 0.5048
+      },
+      "best_fixed": "think512",
+      "best_fixed_u": 0.5048,
+      "oracle_u": 0.7476,
+      "oracle_split_half_u": 0.7099
+     },
+     "everything": {
+      "n": 1500,
+      "fixed": {
+       "jev": 0.3196,
+       "direct": 0.307,
+       "cot32": 0.3406,
+       "cot64": 0.4358,
+       "cot128": 0.5474,
+       "cot256": 0.5908,
+       "think128": 0.3835,
+       "think256": 0.4563,
+       "think512": 0.5048
+      },
+      "best_fixed": "cot256",
+      "best_fixed_u": 0.5908,
+      "oracle_u": 0.827,
+      "oracle_split_half_u": 0.762
+     }
+    },
+    "reasoning_helps": {
+     "n": 636,
+     "share_of_items": 0.424,
+     "as_accurate_as_cot256": {
+      "cot32": 0.25,
+      "cot64": 0.4701,
+      "cot128": 0.7736
+     },
+     "u_optimal_cot_budget": {
+      "cot32": 0.2406,
+      "cot64": 0.2421,
+      "cot128": 0.3035,
+      "cot256": 0.2138
+     },
+     "oracle_cot_budgets": {
+      "n": 636,
+      "fixed": {
+       "cot32": 0.2795,
+       "cot64": 0.4879,
+       "cot128": 0.7069,
+       "cot256": 0.806
+      },
+      "best_fixed": "cot256",
+      "best_fixed_u": 0.806,
+      "oracle_u": 0.834,
+      "oracle_split_half_u": 0.7503
+     }
+    }
+   },
+   "val_v4": {
+    "n": 543,
+    "accuracy": {
+     "jev": 0.6203,
+     "direct": 0.5098,
+     "cot32": 0.5566,
+     "cot64": 0.6377,
+     "cot128": 0.7035,
+     "cot256": 0.7403,
+     "think128": 0.6423,
+     "think256": 0.7187,
+     "cot_profile": 0.7169,
+     "think512": 0.7988
+    },
+    "mean_tokens": {
+     "jev": 1.0,
+     "direct": 7.6,
+     "cot32": 35.8,
+     "cot64": 59.0,
+     "cot128": 81.6,
+     "cot256": 97.8,
+     "think128": 132.0,
+     "think256": 246.5,
+     "cot_profile": 97.6,
+     "think512": 391.1
+    },
+    "u_optimal_share": {
+     "cot_budgets": {
+      "cot32": 0.6133,
+      "cot64": 0.1805,
+      "cot128": 0.1289,
+      "cot256": 0.0773
+     },
+     "modes_plus_cot_budgets": {
+      "jev": 0.4291,
+      "direct": 0.2099,
+      "cot32": 0.1215,
+      "cot64": 0.0921,
+      "cot128": 0.0939,
+      "cot256": 0.0534
+     },
+     "everything": {
+      "jev": 0.3941,
+      "direct": 0.2007,
+      "cot32": 0.1068,
+      "cot64": 0.0773,
+      "cot128": 0.07,
+      "cot256": 0.0424,
+      "think128": 0.0239,
+      "think256": 0.0313,
+      "think512": 0.0534
+     }
+    },
+    "oracle": {
+     "cot_budgets": {
+      "n": 543,
+      "fixed": {
+       "cot32": 0.5387,
+       "cot64": 0.6082,
+       "cot128": 0.6627,
+       "cot256": 0.6914
+      },
+      "best_fixed": "cot256",
+      "best_fixed_u": 0.6914,
+      "oracle_u": 0.7686,
+      "oracle_split_half_u": 0.7033
+     },
+     "think_budgets": {
+      "n": 543,
+      "fixed": {
+       "think128": 0.5763,
+       "think256": 0.5955,
+       "think512": 0.6033
+      },
+      "best_fixed": "think512",
+      "best_fixed_u": 0.6033,
+      "oracle_u": 0.7283,
+      "oracle_split_half_u": 0.693
+     },
+     "three_mode_today": {
+      "n": 543,
+      "fixed": {
+       "jev": 0.525,
+       "direct": 0.506,
+       "cot_profile": 0.668
+      },
+      "best_fixed": "cot_profile",
+      "best_fixed_u": 0.668,
+      "oracle_u": 0.8123,
+      "oracle_split_half_u": 0.8004
+     },
+     "three_mode_forced256": {
+      "n": 543,
+      "fixed": {
+       "jev": 0.525,
+       "direct": 0.506,
+       "cot256": 0.6914
+      },
+      "best_fixed": "cot256",
+      "best_fixed_u": 0.6914,
+      "oracle_u": 0.8195,
+      "oracle_split_half_u": 0.8007
+     },
+     "modes_plus_cot_budgets": {
+      "n": 543,
+      "fixed": {
+       "jev": 0.525,
+       "direct": 0.506,
+       "cot32": 0.5387,
+       "cot64": 0.6082,
+       "cot128": 0.6627,
+       "cot256": 0.6914
+      },
+      "best_fixed": "cot256",
+      "best_fixed_u": 0.6914,
+      "oracle_u": 0.84,
+      "oracle_split_half_u": 0.8018
+     },
+     "modes_plus_think_budgets": {
+      "n": 543,
+      "fixed": {
+       "jev": 0.525,
+       "direct": 0.506,
+       "think128": 0.5763,
+       "think256": 0.5955,
+       "think512": 0.6033
+      },
+      "best_fixed": "think512",
+      "best_fixed_u": 0.6033,
+      "oracle_u": 0.8175,
+      "oracle_split_half_u": 0.7917
+     },
+     "everything": {
+      "n": 543,
+      "fixed": {
+       "jev": 0.525,
+       "direct": 0.506,
+       "cot32": 0.5387,
+       "cot64": 0.6082,
+       "cot128": 0.6627,
+       "cot256": 0.6914,
+       "think128": 0.5763,
+       "think256": 0.5955,
+       "think512": 0.6033
+      },
+      "best_fixed": "cot256",
+      "best_fixed_u": 0.6914,
+      "oracle_u": 0.877,
+      "oracle_split_half_u": 0.8282
+     }
+    },
+    "reasoning_helps": {
+     "n": 153,
+     "share_of_items": 0.2818,
+     "as_accurate_as_cot256": {
+      "cot32": 0.2876,
+      "cot64": 0.5163,
+      "cot128": 0.8105
+     },
+     "u_optimal_cot_budget": {
+      "cot32": 0.281,
+      "cot64": 0.2614,
+      "cot128": 0.2876,
+      "cot256": 0.1699
+     },
+     "oracle_cot_budgets": {
+      "n": 153,
+      "fixed": {
+       "cot32": 0.3296,
+       "cot64": 0.5593,
+       "cot128": 0.7353,
+       "cot256": 0.815
+      },
+      "best_fixed": "cot256",
+      "best_fixed_u": 0.815,
+      "oracle_u": 0.8405,
+      "oracle_split_half_u": 0.7558
+     }
+    }
+   },
+   "cot_hit_256_share": 0.1304,
+   "cot_forced_at_256_accuracy": 0.3189,
+   "cot_natural_len_median": 83.0,
+   "train_u_optimal_cot_budget_by_genre": {
+    "arith": {
+     "n": 119,
+     "cot32": 0.261,
+     "cot64": 0.244,
+     "cot128": 0.403,
+     "cot256": 0.092
+    },
+    "commonsense": {
+     "n": 148,
+     "cot32": 0.709,
+     "cot64": 0.155,
+     "cot128": 0.081,
+     "cot256": 0.054
+    },
+    "compare": {
+     "n": 91,
+     "cot32": 0.571,
+     "cot64": 0.275,
+     "cot128": 0.143,
+     "cot256": 0.011
+    },
+    "count": {
+     "n": 40,
+     "cot32": 0.375,
+     "cot64": 0.225,
+     "cot128": 0.3,
+     "cot256": 0.1
+    },
+    "date": {
+     "n": 59,
+     "cot32": 0.39,
+     "cot64": 0.169,
+     "cot128": 0.254,
+     "cot256": 0.186
+    },
+    "decision": {
+     "n": 156,
+     "cot32": 0.609,
+     "cot64": 0.147,
+     "cot128": 0.167,
+     "cot256": 0.077
+    },
+    "knowledge": {
+     "n": 58,
+     "cot32": 0.69,
+     "cot64": 0.19,
+     "cot128": 0.103,
+     "cot256": 0.017
+    },
+    "logic": {
+     "n": 188,
+     "cot32": 0.505,
+     "cot64": 0.128,
+     "cot128": 0.202,
+     "cot256": 0.165
+    },
+    "math": {
+     "n": 171,
+     "cot32": 0.386,
+     "cot64": 0.129,
+     "cot128": 0.205,
+     "cot256": 0.281
+    },
+    "reading": {
+     "n": 29,
+     "cot32": 0.759,
+     "cot64": 0.172,
+     "cot128": 0.069,
+     "cot256": 0.0
+    },
+    "rubric": {
+     "n": 15,
+     "cot32": 0.2,
+     "cot64": 0.0,
+     "cot128": 0.4,
+     "cot256": 0.4
+    },
+    "sort": {
+     "n": 50,
+     "cot32": 0.2,
+     "cot64": 0.36,
+     "cot128": 0.32,
+     "cot256": 0.12
+    },
+    "units": {
+     "n": 41,
+     "cot32": 0.317,
+     "cot64": 0.366,
+     "cot128": 0.268,
+     "cot256": 0.049
+    },
+    "wordproblem": {
+     "n": 335,
+     "cot32": 0.367,
+     "cot64": 0.218,
+     "cot128": 0.221,
+     "cot256": 0.194
+    }
+   },
+   "think_closed_within_512": 0.4655,
+   "think_len_median_when_closed": 300.5,
+   "probe": {
+    "minilm": {
+     "auroc_val": {
+      "jev": 0.5872,
+      "direct": 0.6732,
+      "cot32": 0.6936,
+      "cot64": 0.646,
+      "cot128": 0.651,
+      "cot256": 0.6281,
+      "think128": 0.6461,
+      "think256": 0.6858,
+      "think512": 0.6881
+     },
+     "router_val": {
+      "three_mode": {
+       "probe_u": 0.6981,
+       "picks": {
+        "jev": 0.0829,
+        "direct": 0.035,
+        "cot256": 0.8821
+       }
+      },
+      "cot_budgets": {
+       "probe_u": 0.693,
+       "picks": {
+        "cot32": 0.0479,
+        "cot64": 0.0442,
+        "cot128": 0.0958,
+        "cot256": 0.8122
+       }
+      },
+      "modes_plus_cot_budgets": {
+       "probe_u": 0.6925,
+       "picks": {
+        "jev": 0.0626,
+        "direct": 0.0276,
+        "cot32": 0.0276,
+        "cot64": 0.0368,
+        "cot128": 0.0792,
+        "cot256": 0.7661
+       }
+      },
+      "everything": {
+       "probe_u": 0.6925,
+       "picks": {
+        "jev": 0.0534,
+        "direct": 0.0258,
+        "cot32": 0.0239,
+        "cot64": 0.0331,
+        "cot128": 0.0645,
+        "cot256": 0.7109,
+        "think128": 0.0239,
+        "think256": 0.011,
+        "think512": 0.0534
+       }
+      }
+     },
+     "dim": 384
+    },
+    "hidden": {
+     "auroc_val": {
+      "jev": 0.5757,
+      "direct": 0.6565,
+      "cot32": 0.7525,
+      "cot64": 0.777,
+      "cot128": 0.7776,
+      "cot256": 0.718,
+      "think128": 0.7233,
+      "think256": 0.7825,
+      "think512": 0.7892
+     },
+     "router_val": {
+      "three_mode": {
+       "probe_u": 0.7001,
+       "picks": {
+        "jev": 0.0792,
+        "direct": 0.0792,
+        "cot256": 0.8416
+       }
+      },
+      "cot_budgets": {
+       "probe_u": 0.7016,
+       "picks": {
+        "cot32": 0.1289,
+        "cot64": 0.1179,
+        "cot128": 0.2173,
+        "cot256": 0.5359
+       }
+      },
+      "modes_plus_cot_budgets": {
+       "probe_u": 0.703,
+       "picks": {
+        "jev": 0.0663,
+        "direct": 0.0645,
+        "cot32": 0.0681,
+        "cot64": 0.1142,
+        "cot128": 0.2007,
+        "cot256": 0.4862
+       }
+      },
+      "everything": {
+       "probe_u": 0.7098,
+       "picks": {
+        "jev": 0.046,
+        "direct": 0.0645,
+        "cot32": 0.0608,
+        "cot64": 0.0866,
+        "cot128": 0.1621,
+        "cot256": 0.3867,
+        "think128": 0.0497,
+        "think256": 0.0276,
+        "think512": 0.116
+       }
+      }
+     },
+     "dim": 2048
+    },
+    "hidden_info": {
+     "backend": "transformers",
+     "vllm_error": "1 validation error for PoolerConfig\nnormalize\n  Unexpected keyword argument [type=unexpected_keyword_argument, input_value=False, input_type=bool]\n    For further information visit https://errors.pydantic.dev/2.14/v/unexpected_keyword_argument",
+     "seconds": 82.1,
+     "norm_mean": 130.98895263671875
+    }
+   }
+  },
+  "4B": {
+   "train_sample": {
+    "n": 1500,
+    "accuracy": {
+     "jev": 0.451,
+     "direct": 0.3551,
+     "cot32": 0.4845,
+     "cot64": 0.6027,
+     "cot128": 0.7335,
+     "cot256": 0.7968,
+     "think128": 0.5143,
+     "think256": 0.6193,
+     "cot_profile": 0.7696,
+     "think512": 0.7507
+    },
+    "mean_tokens": {
+     "jev": 1.0,
+     "direct": 11.9,
+     "cot32": 37.0,
+     "cot64": 62.8,
+     "cot128": 87.0,
+     "cot256": 103.1,
+     "think128": 132.8,
+     "think256": 255.4,
+     "cot_profile": 103.0,
+     "think512": 444.7
+    },
+    "u_optimal_share": {
+     "cot_budgets": {
+      "cot32": 0.5447,
+      "cot64": 0.184,
+      "cot128": 0.162,
+      "cot256": 0.1093
+     },
+     "modes_plus_cot_budgets": {
+      "jev": 0.2353,
+      "direct": 0.1647,
+      "cot32": 0.23,
+      "cot64": 0.134,
+      "cot128": 0.136,
+      "cot256": 0.1
+     },
+     "everything": {
+      "jev": 0.218,
+      "direct": 0.158,
+      "cot32": 0.2167,
+      "cot64": 0.122,
+      "cot128": 0.128,
+      "cot256": 0.0887,
+      "think128": 0.0233,
+      "think256": 0.01,
+      "think512": 0.0353
+     }
+    },
+    "oracle": {
+     "cot_budgets": {
+      "n": 1500,
+      "fixed": {
+       "cot32": 0.466,
+       "cot64": 0.5713,
+       "cot128": 0.69,
+       "cot256": 0.7453
+      },
+      "best_fixed": "cot256",
+      "best_fixed_u": 0.7453,
+      "oracle_u": 0.8018,
+      "oracle_split_half_u": 0.752
+     },
+     "think_budgets": {
+      "n": 1500,
+      "fixed": {
+       "think128": 0.4479,
+       "think256": 0.4916,
+       "think512": 0.5283
+      },
+      "best_fixed": "think512",
+      "best_fixed_u": 0.5283,
+      "oracle_u": 0.6579,
+      "oracle_split_half_u": 0.6134
+     },
+     "three_mode_today": {
+      "n": 1500,
+      "fixed": {
+       "jev": 0.3516,
+       "direct": 0.3491,
+       "cot_profile": 0.7181
+      },
+      "best_fixed": "cot_profile",
+      "best_fixed_u": 0.7181,
+      "oracle_u": 0.8075,
+      "oracle_split_half_u": 0.7955
+     },
+     "three_mode_forced256": {
+      "n": 1500,
+      "fixed": {
+       "jev": 0.3516,
+       "direct": 0.3491,
+       "cot256": 0.7453
+      },
+      "best_fixed": "cot256",
+      "best_fixed_u": 0.7453,
+      "oracle_u": 0.8216,
+      "oracle_split_half_u": 0.8024
+     },
+     "modes_plus_cot_budgets": {
+      "n": 1500,
+      "fixed": {
+       "jev": 0.3516,
+       "direct": 0.3491,
+       "cot32": 0.466,
+       "cot64": 0.5713,
+       "cot128": 0.69,
+       "cot256": 0.7453
+      },
+      "best_fixed": "cot256",
+      "best_fixed_u": 0.7453,
+      "oracle_u": 0.8423,
+      "oracle_split_half_u": 0.7971
+     },
+     "modes_plus_think_budgets": {
+      "n": 1500,
+      "fixed": {
+       "jev": 0.3516,
+       "direct": 0.3491,
+       "think128": 0.4479,
+       "think256": 0.4916,
+       "think512": 0.5283
+      },
+      "best_fixed": "think512",
+      "best_fixed_u": 0.5283,
+      "oracle_u": 0.7353,
+      "oracle_split_half_u": 0.6945
+     },
+     "everything": {
+      "n": 1500,
+      "fixed": {
+       "jev": 0.3516,
+       "direct": 0.3491,
+       "cot32": 0.466,
+       "cot64": 0.5713,
+       "cot128": 0.69,
+       "cot256": 0.7453,
+       "think128": 0.4479,
+       "think256": 0.4916,
+       "think512": 0.5283
+      },
+      "best_fixed": "cot256",
+      "best_fixed_u": 0.7453,
+      "oracle_u": 0.8636,
+      "oracle_split_half_u": 0.8111
+     }
+    },
+    "reasoning_helps": {
+     "n": 770,
+     "share_of_items": 0.5133,
+     "as_accurate_as_cot256": {
+      "cot32": 0.3623,
+      "cot64": 0.5636,
+      "cot128": 0.8091
+     },
+     "u_optimal_cot_budget": {
+      "cot32": 0.3584,
+      "cot64": 0.2273,
+      "cot128": 0.2351,
+      "cot256": 0.1792
+     },
+     "oracle_cot_budgets": {
+      "n": 770,
+      "fixed": {
+       "cot32": 0.393,
+       "cot64": 0.597,
+       "cot128": 0.7889,
+       "cot256": 0.8926
+      },
+      "best_fixed": "cot256",
+      "best_fixed_u": 0.8926,
+      "oracle_u": 0.9117,
+      "oracle_split_half_u": 0.8532
+     }
+    }
+   },
+   "val_v4": {
+    "n": 543,
+    "accuracy": {
+     "jev": 0.6945,
+     "direct": 0.6122,
+     "cot32": 0.6575,
+     "cot64": 0.7675,
+     "cot128": 0.8527,
+     "cot256": 0.8808,
+     "think128": 0.7122,
+     "think256": 0.7868,
+     "cot_profile": 0.8735,
+     "think512": 0.8421
+    },
+    "mean_tokens": {
+     "jev": 1.0,
+     "direct": 8.3,
+     "cot32": 36.5,
+     "cot64": 57.8,
+     "cot128": 71.8,
+     "cot256": 78.9,
+     "think128": 132.4,
+     "think256": 251.1,
+     "cot_profile": 78.6,
+     "think512": 400.2
+    },
+    "u_optimal_share": {
+     "cot_budgets": {
+      "cot32": 0.6483,
+      "cot64": 0.1952,
+      "cot128": 0.1087,
+      "cot256": 0.0479
+     },
+     "modes_plus_cot_budgets": {
+      "jev": 0.4659,
+      "direct": 0.175,
+      "cot32": 0.1436,
+      "cot64": 0.1013,
+      "cot128": 0.0737,
+      "cot256": 0.0405
+     },
+     "everything": {
+      "jev": 0.4475,
+      "direct": 0.1657,
+      "cot32": 0.1326,
+      "cot64": 0.0958,
+      "cot128": 0.07,
+      "cot256": 0.0331,
+      "think128": 0.0129,
+      "think256": 0.0147,
+      "think512": 0.0276
+     }
+    },
+    "oracle": {
+     "cot_budgets": {
+      "n": 543,
+      "fixed": {
+       "cot32": 0.6392,
+       "cot64": 0.7386,
+       "cot128": 0.8168,
+       "cot256": 0.8413
+      },
+      "best_fixed": "cot256",
+      "best_fixed_u": 0.8413,
+      "oracle_u": 0.8718,
+      "oracle_split_half_u": 0.8217
+     },
+     "think_budgets": {
+      "n": 543,
+      "fixed": {
+       "think128": 0.646,
+       "think256": 0.6613,
+       "think512": 0.642
+      },
+      "best_fixed": "think256",
+      "best_fixed_u": 0.6613,
+      "oracle_u": 0.776,
+      "oracle_split_half_u": 0.7406
+     },
+     "three_mode_today": {
+      "n": 543,
+      "fixed": {
+       "jev": 0.6044,
+       "direct": 0.608,
+       "cot_profile": 0.8342
+      },
+      "best_fixed": "cot_profile",
+      "best_fixed_u": 0.8342,
+      "oracle_u": 0.8841,
+      "oracle_split_half_u": 0.8778
+     },
+     "three_mode_forced256": {
+      "n": 543,
+      "fixed": {
+       "jev": 0.6044,
+       "direct": 0.608,
+       "cot256": 0.8413
+      },
+      "best_fixed": "cot256",
+      "best_fixed_u": 0.8413,
+      "oracle_u": 0.893,
+      "oracle_split_half_u": 0.8838
+     },
+     "modes_plus_cot_budgets": {
+      "n": 543,
+      "fixed": {
+       "jev": 0.6044,
+       "direct": 0.608,
+       "cot32": 0.6392,
+       "cot64": 0.7386,
+       "cot128": 0.8168,
+       "cot256": 0.8413
+      },
+      "best_fixed": "cot256",
+      "best_fixed_u": 0.8413,
+      "oracle_u": 0.9049,
+      "oracle_split_half_u": 0.8728
+     },
+     "modes_plus_think_budgets": {
+      "n": 543,
+      "fixed": {
+       "jev": 0.6044,
+       "direct": 0.608,
+       "think128": 0.646,
+       "think256": 0.6613,
+       "think512": 0.642
+      },
+      "best_fixed": "think256",
+      "best_fixed_u": 0.6613,
+      "oracle_u": 0.8489,
+      "oracle_split_half_u": 0.821
+     },
+     "everything": {
+      "n": 543,
+      "fixed": {
+       "jev": 0.6044,
+       "direct": 0.608,
+       "cot32": 0.6392,
+       "cot64": 0.7386,
+       "cot128": 0.8168,
+       "cot256": 0.8413,
+       "think128": 0.646,
+       "think256": 0.6613,
+       "think512": 0.642
+      },
+      "best_fixed": "cot256",
+      "best_fixed_u": 0.8413,
+      "oracle_u": 0.9232,
+      "oracle_split_half_u": 0.8849
+     }
+    },
+    "reasoning_helps": {
+     "n": 168,
+     "share_of_items": 0.3094,
+     "as_accurate_as_cot256": {
+      "cot32": 0.381,
+      "cot64": 0.6131,
+      "cot128": 0.869
+     },
+     "u_optimal_cot_budget": {
+      "cot32": 0.375,
+      "cot64": 0.2798,
+      "cot128": 0.2202,
+      "cot256": 0.125
+     },
+     "oracle_cot_budgets": {
+      "n": 168,
+      "fixed": {
+       "cot32": 0.468,
+       "cot64": 0.6621,
+       "cot128": 0.843,
+       "cot256": 0.9121
+      },
+      "best_fixed": "cot256",
+      "best_fixed_u": 0.9121,
+      "oracle_u": 0.9284,
+      "oracle_split_half_u": 0.8538
+     }
+    }
+   },
+   "cot_hit_256_share": 0.0578,
+   "cot_forced_at_256_accuracy": 0.3919,
+   "cot_natural_len_median": 72.0,
+   "train_u_optimal_cot_budget_by_genre": {
+    "arith": {
+     "n": 119,
+     "cot32": 0.244,
+     "cot64": 0.261,
+     "cot128": 0.395,
+     "cot256": 0.101
+    },
+    "commonsense": {
+     "n": 148,
+     "cot32": 0.723,
+     "cot64": 0.209,
+     "cot128": 0.068,
+     "cot256": 0.0
+    },
+    "compare": {
+     "n": 91,
+     "cot32": 0.758,
+     "cot64": 0.143,
+     "cot128": 0.088,
+     "cot256": 0.011
+    },
+    "count": {
+     "n": 40,
+     "cot32": 0.6,
+     "cot64": 0.275,
+     "cot128": 0.1,
+     "cot256": 0.025
+    },
+    "date": {
+     "n": 59,
+     "cot32": 0.492,
+     "cot64": 0.169,
+     "cot128": 0.237,
+     "cot256": 0.102
+    },
+    "decision": {
+     "n": 156,
+     "cot32": 0.737,
+     "cot64": 0.109,
+     "cot128": 0.103,
+     "cot256": 0.051
+    },
+    "knowledge": {
+     "n": 58,
+     "cot32": 0.724,
+     "cot64": 0.19,
+     "cot128": 0.086,
+     "cot256": 0.0
+    },
+    "logic": {
+     "n": 188,
+     "cot32": 0.574,
+     "cot64": 0.117,
+     "cot128": 0.17,
+     "cot256": 0.138
+    },
+    "math": {
+     "n": 171,
+     "cot32": 0.439,
+     "cot64": 0.105,
+     "cot128": 0.181,
+     "cot256": 0.275
+    },
+    "reading": {
+     "n": 29,
+     "cot32": 0.793,
+     "cot64": 0.172,
+     "cot128": 0.034,
+     "cot256": 0.0
+    },
+    "rubric": {
+     "n": 15,
+     "cot32": 0.467,
+     "cot64": 0.4,
+     "cot128": 0.133,
+     "cot256": 0.0
+    },
+    "sort": {
+     "n": 50,
+     "cot32": 0.18,
+     "cot64": 0.46,
+     "cot128": 0.26,
+     "cot256": 0.1
+    },
+    "units": {
+     "n": 41,
+     "cot32": 0.561,
+     "cot64": 0.341,
+     "cot128": 0.098,
+     "cot256": 0.0
+    },
+    "wordproblem": {
+     "n": 335,
+     "cot32": 0.469,
+     "cot64": 0.191,
+     "cot128": 0.167,
+     "cot256": 0.173
+    }
+   },
+   "think_closed_within_512": 0.455,
+   "think_len_median_when_closed": 325.0,
+   "probe": {
+    "minilm": {
+     "auroc_val": {
+      "jev": 0.6657,
+      "direct": 0.7101,
+      "cot32": 0.6438,
+      "cot64": 0.6459,
+      "cot128": 0.6492,
+      "cot256": 0.6405,
+      "think128": 0.6387,
+      "think256": 0.6921,
+      "think512": 0.6891
+     },
+     "router_val": {
+      "three_mode": {
+       "probe_u": 0.8435,
+       "picks": {
+        "jev": 0.0258,
+        "direct": 0.0055,
+        "cot256": 0.9687
+       }
+      },
+      "cot_budgets": {
+       "probe_u": 0.8399,
+       "picks": {
+        "cot32": 0.0221,
+        "cot64": 0.0129,
+        "cot128": 0.0718,
+        "cot256": 0.8932
+       }
+      },
+      "modes_plus_cot_budgets": {
+       "probe_u": 0.84,
+       "picks": {
+        "jev": 0.0239,
+        "direct": 0.0055,
+        "cot32": 0.011,
+        "cot64": 0.0129,
+        "cot128": 0.0681,
+        "cot256": 0.8785
+       }
+      },
+      "everything": {
+       "probe_u": 0.8399,
+       "picks": {
+        "jev": 0.0239,
+        "direct": 0.0055,
+        "cot32": 0.011,
+        "cot64": 0.011,
+        "cot128": 0.0681,
+        "cot256": 0.8785,
+        "think128": 0.0018,
+        "think256": 0.0,
+        "think512": 0.0
+       }
+      }
+     },
+     "dim": 384
+    },
+    "hidden": {
+     "auroc_val": {
+      "jev": 0.7291,
+      "direct": 0.7679,
+      "cot32": 0.7427,
+      "cot64": 0.8166,
+      "cot128": 0.8207,
+      "cot256": 0.7558,
+      "think128": 0.7554,
+      "think256": 0.7966,
+      "think512": 0.7794
+     },
+     "router_val": {
+      "three_mode": {
+       "probe_u": 0.8407,
+       "picks": {
+        "jev": 0.07,
+        "direct": 0.0737,
+        "cot256": 0.8564
+       }
+      },
+      "cot_budgets": {
+       "probe_u": 0.8298,
+       "picks": {
+        "cot32": 0.1105,
+        "cot64": 0.1289,
+        "cot128": 0.2099,
+        "cot256": 0.5506
+       }
+      },
+      "modes_plus_cot_budgets": {
+       "probe_u": 0.8287,
+       "picks": {
+        "jev": 0.0424,
+        "direct": 0.0387,
+        "cot32": 0.0773,
+        "cot64": 0.116,
+        "cot128": 0.1989,
+        "cot256": 0.5267
+       }
+      },
+      "everything": {
+       "probe_u": 0.8235,
+       "picks": {
+        "jev": 0.0405,
+        "direct": 0.0368,
+        "cot32": 0.0645,
+        "cot64": 0.0958,
+        "cot128": 0.1878,
+        "cot256": 0.5046,
+        "think128": 0.0295,
+        "think256": 0.0203,
+        "think512": 0.0203
+       }
+      }
+     },
+     "dim": 2560
+    },
+    "hidden_info": {
+     "backend": "transformers",
+     "vllm_error": "1 validation error for PoolerConfig\nnormalize\n  Unexpected keyword argument [type=unexpected_keyword_argument, input_value=False, input_type=bool]\n    For further information visit https://errors.pydantic.dev/2.14/v/unexpected_keyword_argument",
+     "seconds": 169.3,
+     "norm_mean": 172.33924865722656
+    }
+   }
+  },
+  "8B": {
+   "train_sample": {
+    "n": 1500,
+    "accuracy": {
+     "jev": 0.5123,
+     "direct": 0.4539,
+     "cot32": 0.4967,
+     "cot64": 0.614,
+     "cot128": 0.7415,
+     "cot256": 0.7977,
+     "think128": 0.5633,
+     "think256": 0.6603,
+     "cot_profile": 0.7541,
+     "think512": 0.7738
+    },
+    "mean_tokens": {
+     "jev": 1.0,
+     "direct": 5.9,
+     "cot32": 37.1,
+     "cot64": 63.2,
+     "cot128": 88.4,
+     "cot256": 109.2,
+     "think128": 132.6,
+     "think256": 257.8,
+     "cot_profile": 108.5,
+     "think512": 461.6
+    },
+    "u_optimal_share": {
+     "cot_budgets": {
+      "cot32": 0.5333,
+      "cot64": 0.192,
+      "cot128": 0.174,
+      "cot256": 0.1007
+     },
+     "modes_plus_cot_budgets": {
+      "jev": 0.1947,
+      "direct": 0.3293,
+      "cot32": 0.162,
+      "cot64": 0.1107,
+      "cot128": 0.1253,
+      "cot256": 0.078
+     },
+     "everything": {
+      "jev": 0.1713,
+      "direct": 0.3213,
+      "cot32": 0.15,
+      "cot64": 0.1013,
+      "cot128": 0.1173,
+      "cot256": 0.0647,
+      "think128": 0.032,
+      "think256": 0.0153,
+      "think512": 0.0267
+     }
+    },
+    "oracle": {
+     "cot_budgets": {
+      "n": 1500,
+      "fixed": {
+       "cot32": 0.4781,
+       "cot64": 0.5824,
+       "cot128": 0.6973,
+       "cot256": 0.7431
+      },
+      "best_fixed": "cot256",
+      "best_fixed_u": 0.7431,
+      "oracle_u": 0.7926,
+      "oracle_split_half_u": 0.73
+     },
+     "think_budgets": {
+      "n": 1500,
+      "fixed": {
+       "think128": 0.497,
+       "think256": 0.5314,
+       "think512": 0.543
+      },
+      "best_fixed": "think512",
+      "best_fixed_u": 0.543,
+      "oracle_u": 0.6826,
+      "oracle_split_half_u": 0.6446
+     },
+     "three_mode_today": {
+      "n": 1500,
+      "fixed": {
+       "jev": 0.4434,
+       "direct": 0.451,
+       "cot_profile": 0.6998
+      },
+      "best_fixed": "cot_profile",
+      "best_fixed_u": 0.6998,
+      "oracle_u": 0.8213,
+      "oracle_split_half_u": 0.8096
+     },
+     "three_mode_forced256": {
+      "n": 1500,
+      "fixed": {
+       "jev": 0.4434,
+       "direct": 0.451,
+       "cot256": 0.7431
+      },
+      "best_fixed": "cot256",
+      "best_fixed_u": 0.7431,
+      "oracle_u": 0.8321,
+      "oracle_split_half_u": 0.8152
+     },
+     "modes_plus_cot_budgets": {
+      "n": 1500,
+      "fixed": {
+       "jev": 0.4434,
+       "direct": 0.451,
+       "cot32": 0.4781,
+       "cot64": 0.5824,
+       "cot128": 0.6973,
+       "cot256": 0.7431
+      },
+      "best_fixed": "cot256",
+      "best_fixed_u": 0.7431,
+      "oracle_u": 0.8463,
+      "oracle_split_half_u": 0.8018
+     },
+     "modes_plus_think_budgets": {
+      "n": 1500,
+      "fixed": {
+       "jev": 0.4434,
+       "direct": 0.451,
+       "think128": 0.497,
+       "think256": 0.5314,
+       "think512": 0.543
+      },
+      "best_fixed": "think512",
+      "best_fixed_u": 0.543,
+      "oracle_u": 0.7767,
+      "oracle_split_half_u": 0.7426
+     },
+     "everything": {
+      "n": 1500,
+      "fixed": {
+       "jev": 0.4434,
+       "direct": 0.451,
+       "cot32": 0.4781,
+       "cot64": 0.5824,
+       "cot128": 0.6973,
+       "cot256": 0.7431,
+       "think128": 0.497,
+       "think256": 0.5314,
+       "think512": 0.543
+      },
+      "best_fixed": "cot256",
+      "best_fixed_u": 0.7431,
+      "oracle_u": 0.869,
+      "oracle_split_half_u": 0.8195
+     }
+    },
+    "reasoning_helps": {
+     "n": 625,
+     "share_of_items": 0.4167,
+     "as_accurate_as_cot256": {
+      "cot32": 0.328,
+      "cot64": 0.5104,
+      "cot128": 0.808
+     },
+     "u_optimal_cot_budget": {
+      "cot32": 0.3248,
+      "cot64": 0.2336,
+      "cot128": 0.2704,
+      "cot256": 0.1712
+     },
+     "oracle_cot_budgets": {
+      "n": 625,
+      "fixed": {
+       "cot32": 0.3765,
+       "cot64": 0.5749,
+       "cot128": 0.7912,
+       "cot256": 0.8858
+      },
+      "best_fixed": "cot256",
+      "best_fixed_u": 0.8858,
+      "oracle_u": 0.9041,
+      "oracle_split_half_u": 0.8363
+     }
+    }
+   },
+   "val_v4": {
+    "n": 543,
+    "accuracy": {
+     "jev": 0.734,
+     "direct": 0.6573,
+     "cot32": 0.6662,
+     "cot64": 0.7712,
+     "cot128": 0.8412,
+     "cot256": 0.8688,
+     "think128": 0.7132,
+     "think256": 0.8006,
+     "cot_profile": 0.8399,
+     "think512": 0.8683
+    },
+    "mean_tokens": {
+     "jev": 1.0,
+     "direct": 4.0,
+     "cot32": 36.6,
+     "cot64": 58.9,
+     "cot128": 74.6,
+     "cot256": 85.0,
+     "think128": 132.4,
+     "think256": 253.5,
+     "cot_profile": 84.5,
+     "think512": 420.7
+    },
+    "u_optimal_share": {
+     "cot_budgets": {
+      "cot32": 0.6446,
+      "cot64": 0.1989,
+      "cot128": 0.1123,
+      "cot256": 0.0442
+     },
+     "modes_plus_cot_budgets": {
+      "jev": 0.3683,
+      "direct": 0.3204,
+      "cot32": 0.1031,
+      "cot64": 0.0976,
+      "cot128": 0.0755,
+      "cot256": 0.035
+     },
+     "everything": {
+      "jev": 0.3536,
+      "direct": 0.3149,
+      "cot32": 0.0939,
+      "cot64": 0.0847,
+      "cot128": 0.0718,
+      "cot256": 0.0276,
+      "think128": 0.0221,
+      "think256": 0.0092,
+      "think512": 0.0221
+     }
+    },
+    "oracle": {
+     "cot_budgets": {
+      "n": 543,
+      "fixed": {
+       "cot32": 0.6479,
+       "cot64": 0.7417,
+       "cot128": 0.8038,
+       "cot256": 0.8263
+      },
+      "best_fixed": "cot256",
+      "best_fixed_u": 0.8263,
+      "oracle_u": 0.8682,
+      "oracle_split_half_u": 0.8166
+     },
+     "think_budgets": {
+      "n": 543,
+      "fixed": {
+       "think128": 0.647,
+       "think256": 0.6739,
+       "think512": 0.658
+      },
+      "best_fixed": "think256",
+      "best_fixed_u": 0.6739,
+      "oracle_u": 0.7812,
+      "oracle_split_half_u": 0.746
+     },
+     "three_mode_today": {
+      "n": 543,
+      "fixed": {
+       "jev": 0.6595,
+       "direct": 0.6553,
+       "cot_profile": 0.7977
+      },
+      "best_fixed": "cot_profile",
+      "best_fixed_u": 0.7977,
+      "oracle_u": 0.8884,
+      "oracle_split_half_u": 0.8787
+     },
+     "three_mode_forced256": {
+      "n": 543,
+      "fixed": {
+       "jev": 0.6595,
+       "direct": 0.6553,
+       "cot256": 0.8263
+      },
+      "best_fixed": "cot256",
+      "best_fixed_u": 0.8263,
+      "oracle_u": 0.9004,
+      "oracle_split_half_u": 0.8894
+     },
+     "modes_plus_cot_budgets": {
+      "n": 543,
+      "fixed": {
+       "jev": 0.6595,
+       "direct": 0.6553,
+       "cot32": 0.6479,
+       "cot64": 0.7417,
+       "cot128": 0.8038,
+       "cot256": 0.8263
+      },
+      "best_fixed": "cot256",
+      "best_fixed_u": 0.8263,
+      "oracle_u": 0.9124,
+      "oracle_split_half_u": 0.8807
+     },
+     "modes_plus_think_budgets": {
+      "n": 543,
+      "fixed": {
+       "jev": 0.6595,
+       "direct": 0.6553,
+       "think128": 0.647,
+       "think256": 0.6739,
+       "think512": 0.658
+      },
+      "best_fixed": "think256",
+      "best_fixed_u": 0.6739,
+      "oracle_u": 0.8747,
+      "oracle_split_half_u": 0.845
+     },
+     "everything": {
+      "n": 543,
+      "fixed": {
+       "jev": 0.6595,
+       "direct": 0.6553,
+       "cot32": 0.6479,
+       "cot64": 0.7417,
+       "cot128": 0.8038,
+       "cot256": 0.8263,
+       "think128": 0.647,
+       "think256": 0.6739,
+       "think512": 0.658
+      },
+      "best_fixed": "cot256",
+      "best_fixed_u": 0.8263,
+      "oracle_u": 0.9309,
+      "oracle_split_half_u": 0.8945
+     }
+    },
+    "reasoning_helps": {
+     "n": 140,
+     "share_of_items": 0.2578,
+     "as_accurate_as_cot256": {
+      "cot32": 0.2929,
+      "cot64": 0.6,
+      "cot128": 0.85
+     },
+     "u_optimal_cot_budget": {
+      "cot32": 0.2929,
+      "cot64": 0.3071,
+      "cot128": 0.2714,
+      "cot256": 0.1286
+     },
+     "oracle_cot_budgets": {
+      "n": 140,
+      "fixed": {
+       "cot32": 0.4135,
+       "cot64": 0.6521,
+       "cot128": 0.8328,
+       "cot256": 0.8964
+      },
+      "best_fixed": "cot256",
+      "best_fixed_u": 0.8964,
+      "oracle_u": 0.9103,
+      "oracle_split_half_u": 0.8283
+     }
+    }
+   },
+   "cot_hit_256_share": 0.0937,
+   "cot_forced_at_256_accuracy": 0.4517,
+   "cot_natural_len_median": 72.0,
+   "train_u_optimal_cot_budget_by_genre": {
+    "arith": {
+     "n": 119,
+     "cot32": 0.218,
+     "cot64": 0.294,
+     "cot128": 0.387,
+     "cot256": 0.101
+    },
+    "commonsense": {
+     "n": 148,
+     "cot32": 0.669,
+     "cot64": 0.25,
+     "cot128": 0.074,
+     "cot256": 0.007
+    },
+    "compare": {
+     "n": 91,
+     "cot32": 0.67,
+     "cot64": 0.209,
+     "cot128": 0.11,
+     "cot256": 0.011
+    },
+    "count": {
+     "n": 40,
+     "cot32": 0.5,
+     "cot64": 0.225,
+     "cot128": 0.275,
+     "cot256": 0.0
+    },
+    "date": {
+     "n": 59,
+     "cot32": 0.39,
+     "cot64": 0.237,
+     "cot128": 0.203,
+     "cot256": 0.169
+    },
+    "decision": {
+     "n": 156,
+     "cot32": 0.603,
+     "cot64": 0.212,
+     "cot128": 0.135,
+     "cot256": 0.051
+    },
+    "knowledge": {
+     "n": 58,
+     "cot32": 0.707,
+     "cot64": 0.172,
+     "cot128": 0.121,
+     "cot256": 0.0
+    },
+    "logic": {
+     "n": 188,
+     "cot32": 0.59,
+     "cot64": 0.138,
+     "cot128": 0.122,
+     "cot256": 0.149
+    },
+    "math": {
+     "n": 171,
+     "cot32": 0.491,
+     "cot64": 0.088,
+     "cot128": 0.187,
+     "cot256": 0.234
+    },
+    "reading": {
+     "n": 29,
+     "cot32": 0.828,
+     "cot64": 0.172,
+     "cot128": 0.0,
+     "cot256": 0.0
+    },
+    "rubric": {
+     "n": 15,
+     "cot32": 0.2,
+     "cot64": 0.6,
+     "cot128": 0.2,
+     "cot256": 0.0
+    },
+    "sort": {
+     "n": 50,
+     "cot32": 0.26,
+     "cot64": 0.24,
+     "cot128": 0.46,
+     "cot256": 0.04
+    },
+    "units": {
+     "n": 41,
+     "cot32": 0.537,
+     "cot64": 0.317,
+     "cot128": 0.146,
+     "cot256": 0.0
+    },
+    "wordproblem": {
+     "n": 335,
+     "cot32": 0.534,
+     "cot64": 0.152,
+     "cot128": 0.167,
+     "cot256": 0.146
+    }
+   },
+   "think_closed_within_512": 0.3904,
+   "think_len_median_when_closed": 345.0,
+   "probe": {
+    "minilm": {
+     "auroc_val": {
+      "jev": 0.7212,
+      "direct": 0.7092,
+      "cot32": 0.6729,
+      "cot64": 0.6837,
+      "cot128": 0.6476,
+      "cot256": 0.6134,
+      "think128": 0.6909,
+      "think256": 0.6974,
+      "think512": 0.6901
+     },
+     "router_val": {
+      "three_mode": {
+       "probe_u": 0.826,
+       "picks": {
+        "jev": 0.0221,
+        "direct": 0.0534,
+        "cot256": 0.9245
+       }
+      },
+      "cot_budgets": {
+       "probe_u": 0.8244,
+       "picks": {
+        "cot32": 0.0239,
+        "cot64": 0.0221,
+        "cot128": 0.0313,
+        "cot256": 0.9227
+       }
+      },
+      "modes_plus_cot_budgets": {
+       "probe_u": 0.8252,
+       "picks": {
+        "jev": 0.0221,
+        "direct": 0.0497,
+        "cot32": 0.011,
+        "cot64": 0.011,
+        "cot128": 0.0295,
+        "cot256": 0.8766
+       }
+      },
+      "everything": {
+       "probe_u": 0.8254,
+       "picks": {
+        "jev": 0.0221,
+        "direct": 0.0497,
+        "cot32": 0.0092,
+        "cot64": 0.011,
+        "cot128": 0.0295,
+        "cot256": 0.8729,
+        "think128": 0.0055,
+        "think256": 0.0,
+        "think512": 0.0
+       }
+      }
+     },
+     "dim": 384
+    },
+    "hidden": {
+     "auroc_val": {
+      "jev": 0.7381,
+      "direct": 0.7515,
+      "cot32": 0.7816,
+      "cot64": 0.7893,
+      "cot128": 0.7887,
+      "cot256": 0.75,
+      "think128": 0.7609,
+      "think256": 0.7742,
+      "think512": 0.7808
+     },
+     "router_val": {
+      "three_mode": {
+       "probe_u": 0.8396,
+       "picks": {
+        "jev": 0.0497,
+        "direct": 0.1694,
+        "cot256": 0.7808
+       }
+      },
+      "cot_budgets": {
+       "probe_u": 0.8197,
+       "picks": {
+        "cot32": 0.0921,
+        "cot64": 0.0994,
+        "cot128": 0.2228,
+        "cot256": 0.5856
+       }
+      },
+      "modes_plus_cot_budgets": {
+       "probe_u": 0.8341,
+       "picks": {
+        "jev": 0.035,
+        "direct": 0.1418,
+        "cot32": 0.046,
+        "cot64": 0.081,
+        "cot128": 0.1915,
+        "cot256": 0.5046
+       }
+      },
+      "everything": {
+       "probe_u": 0.8346,
+       "picks": {
+        "jev": 0.0313,
+        "direct": 0.1344,
+        "cot32": 0.035,
+        "cot64": 0.0626,
+        "cot128": 0.1547,
+        "cot256": 0.4696,
+        "think128": 0.0718,
+        "think256": 0.011,
+        "think512": 0.0295
+       }
+      }
+     },
+     "dim": 4096
+    },
+    "hidden_info": {
+     "backend": "transformers",
+     "vllm_error": "1 validation error for PoolerConfig\nnormalize\n  Unexpected keyword argument [type=unexpected_keyword_argument, input_value=False, input_type=bool]\n    For further information visit https://errors.pydantic.dev/2.14/v/unexpected_keyword_argument",
+     "seconds": 296.0,
+     "norm_mean": 152.89865112304688
+    }
+   }
+  }
+ }
+}
