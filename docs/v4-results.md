@@ -334,3 +334,59 @@ Mean val_v4 accuracy ± sd over the 5 seeds, with mean generated tokens in brack
 - E3b: on val_v4, step 20 leads step 25 by +0.1 points [-0.8, +0.9], not separated. On val_v4 + v3 val step 20 leads by +0.5 [-0.3, +1.2]. Chosen step: 20.
 
 On val_v4, E3b is above E2 from step 10 on, by 2.5 points at step 20 and 2.5 at step 25. On the original pool (R1) the two arms were level at step 25 (E2 .845, E3b .842). Both R3 arms peak lower than the original-pool E2 on val_v4 (.832 and .857 against .845). From step 20 on, E3b picks cot as its first mode on 99-100% of val_v4 questions, despite the pool now being a third fast-clear. E2 picks cot on 64-78%.
+
+### Test at the chosen steps
+
+E2 is at step 25 and E3b at step 20. Each cell gives accuracy as the mean ± sd over 5 seeds, with mean generated tokens in brackets. CIs are paired bootstraps over questions of the seed-averaged accuracy, in percentage points. p is the exact one-sided permutation test over the 5 + 5 seeds; with five seeds per arm, its smallest possible value is 0.004. SFT was scored again with these runs and matches the original SFT numbers on every split. Raw numbers are in `r3_pool.test` in [data/v4_results.json](data/v4_results.json) and in [data/r3_test_4B.json](data/r3_test_4B.json). Completions are in `gs://tpu-builder1-kwtfs/v4/r3/v4r3-test-4b-*/out/` (queue `scripts/queues/v4_r3_test.queue`).
+
+| split | SFT acc (tokens) | E2 acc (tokens) | E3b acc (tokens) | E3b − E2, points [95% CI] | perm. p (E3b > E2) | E2 − SFT, points [95% CI] | E3b − SFT, points [95% CI] |
+|---|---|---|---|---|---|---|---|
+| test | 0.748 (45) | 0.829 ± 0.017 (65) | 0.840 ± 0.006 (84) | +1.1 [+0.0, +2.3] | 0.135 | +8.1 [+5.6, +10.6] | +9.2 [+6.6, +12.0] |
+| ood | 0.785 (46) | 0.767 ± 0.024 (61) | 0.744 ± 0.008 (86) | -2.3 [-4.5, -0.2] | 0.984 | -1.7 [-5.0, +1.7] | -4.0 [-7.8, -0.2] |
+| ood_hard | 0.711 (67) | 0.829 ± 0.069 (94) | 0.895 ± 0.010 (123) | +6.6 [+4.4, +8.7] | 0.004 | +11.8 [+8.0, +15.9] | +18.3 [+13.7, +23.4] |
+| test_v4 | 0.763 (34) | 0.844 ± 0.009 (56) | 0.854 ± 0.007 (78) | +1.0 [+0.1, +1.9] | 0.052 | +8.1 [+6.3, +9.8] | +9.0 [+7.1, +11.0] |
+| ood_v4 | 0.593 (11) | 0.655 ± 0.032 (67) | 0.705 ± 0.007 (105) | +5.0 [+3.4, +6.5] | 0.004 | +6.2 [+3.8, +8.6] | +11.1 [+8.4, +13.9] |
+
+Share of each first mode (jev / direct / cot), seed means:
+
+| split | E2 | E3b |
+|---|---|---|
+| test | .25 / .00 / .75 | .01 / .00 / .99 |
+| ood | .33 / .00 / .68 | .00 / .00 / 1.00 |
+| ood_hard | .13 / .03 / .84 | .00 / .00 / 1.00 |
+| test_v4 | .30 / .00 / .70 | .02 / .00 / .98 |
+| ood_v4 | .37 / .04 / .59 | .03 / .00 / .97 |
+
+**Comparison with the original pool** (4B at the validated step 25, from "Test at the chosen steps" above), as E3b − E2 in points:
+
+| split | original pool: E2 / E3b | original pool E3b − E2 [CI], p | R3 pool: E2 / E3b | R3 pool E3b − E2 [CI], p |
+|---|---|---|---|---|
+| test | .833 / .834 | +0.1 [-1.1, +1.3], .468 | .829 / .840 | +1.1 [+0.0, +2.3], .135 |
+| ood | .744 / .730 | -1.4 [-3.0, +0.4], .913 | .767 / .744 | -2.3 [-4.5, -0.2], .984 |
+| ood_hard | .873 / .853 | -1.9 [-3.5, -0.2], .730 | .829 / .895 | +6.6 [+4.4, +8.7], .004 |
+| test_v4 | .841 / .842 | +0.1 [-0.8, +1.0], .484 | .844 / .854 | +1.0 [+0.1, +1.9], .052 |
+| ood_v4 | .654 / .671 | +1.7 [+0.3, +3.1], .167 | .655 / .705 | +5.0 [+3.4, +6.5], .004 |
+
+The two pools were trained and selected under different schedules: 150-step runs with checkpoints every 25 steps for the original pool, and 50-step runs with checkpoints every 5 steps for R3. The learning-rate schedule is the same, so steps 1 to 50 follow the same recipe. R2 (steps before 25, original pool, same 5-step schedule) is the like-for-like comparison and should be read alongside this.
+
+### What it shows
+
+- **With a third of the RL pool fast-clear, the regret reward pulls ahead of the outcome-only reward at 4B on three of five splits.**
+  - On hard OOD E3b leads E2 by 6.6 points, and on v4 OOD by 5.0 points. Both have p = .004: every E3b seed is above every E2 seed.
+  - On v3 test and v4 test E3b is about one point ahead. The question CIs just exclude zero, but p is .14 and .05 across seeds.
+  - On v3 OOD E3b is 2.3 points behind (p = .98).
+  - On the original pool the two arms were level everywhere, with E3b behind on hard OOD (-1.9).
+  - So the 4B result moves towards the 1.7B and 8B pattern. The gain is smaller than at 8B (+6 to +18 points there).
+- **The gain does not come from fast routing.** At its chosen step, E3b answers in cot on 97-100% of questions, as it did on the original pool (99.9-100% at step 25). It generates more tokens than E2 (78-123 against 56-94) and more than the original-pool E3b (72-102). E2 keeps jev as its first mode on 13-37% of questions.
+  - The fast-heavy pool did not teach E3b to pick fast modes at test time. On val_v4 its cot share passes 99% by step 20.
+  - The edge over E2 is largest on the hard and OOD splits, where cot pays. It looks like the effect seen at 8B: the regret reward pushes the policy to reason more. It is not the routing the pool was built to teach.
+- **E3b is also steadier across seeds.** Its sd is .006-.010 on every split, against .009-.069 for E2. On hard OOD, E2 seeds range from .726 to .880.
+- **Both arms beat SFT on four of five splits.** E3b gains 9 to 18 points on v3 test, hard OOD, v4 test and v4 OOD. On v3 OOD both are below SFT, E3b by 4.0 points, as on the original pool.
+- **Against the original pool at step 25:**
+  - E3b is higher on hard OOD (+4.2 points), v4 OOD (+3.4), v4 test (+1.2) and v3 test (+0.6), and level on v3 OOD (+1.4).
+  - E2 is about the same, except hard OOD (-4.4) and v3 OOD (+2.3). E2's hard-OOD spread is large, so that difference is uncertain.
+  - The two pools' runs come from separate training campaigns and were selected at different steps (R3 picks E3b at step 20), so these cross-pool differences carry no seed-level test.
+- **Caveats.**
+  - The chosen steps are close calls. val_v4 separated neither arm's top two steps, and for E2 steps 20 and 25 tie exactly.
+  - Most of the added fast-clear items are generated date and arithmetic items (gen-date rises from 4% to 13% of the pool). This changes the skill mix as well as the label mix, so a skill effect cannot be ruled out.
+  - At 50 steps only the first 200 prompts are used (30.5% fast-clear).
