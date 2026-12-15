@@ -11,7 +11,8 @@ V=gs://tpu-builder1-kwtfs/v4
 # bucket[|ledger bucket|run prefix]: follow-up B kept one orchestrator ledger in tpu8b2 for its
 # training runs (v4-rl-*) and for the eval it started in eval8b2 (v4-eval-*, preempted 8 times).
 for entry in $V/tpu $V/tpu8b $V/eval $V/eval8b "$V/tpu8b2|$V/tpu8b2|v4-rl-" "$V/eval8b2|$V/tpu8b2|v4-eval-" $V/eval8b3 "$V/evalA||v4a-" "$V/evalA2||v4a2-" "$V/probeC||v4" "$V/r1|$V/r1/val_ledger|v4r1-val-" "$V/r1||v4r1-test-" "$V/r1b|$V/r1b/val_ledger|v4r1b-val-" "$V/r1b||v4r1b-test-" \
-    "$V/r2|$V/r2/train_ledger|v4r2-" "$V/r2|$V/r2/stage2_ledger|v4r2-" "$V/r2||v4r2-" \
+    "$V/r2|$V/r2/train_ledger|v4r2-" "$V/r2|$V/r2/stage2_ledger|v4r2-" "$V/r2|$V/r2/test_ledger|v4r2-" \
+    "$V/r2|$V/r2/direct_ledger|v4r2-" "$V/r2||v4r2-" \
     "$V/r2b|$V/r2b/train_ledger|v4r2-" "$V/r2b|$V/r2b/val_ledger|v4r2-" "$V/r2b||v4r2-"; do
   IFS='|' read -r bucket ledger prefix <<< "$entry"; ledger=${ledger:-$bucket}; prefix=${prefix:-v4-}
   w=$(mktemp -d); mkdir -p "$w/runs"
@@ -34,5 +35,8 @@ done
 # ledger is copied first. v4/r2: kwtfs-orch-r2 (training; hit its $12 watchdog cap with 10 of 12 runs done) ->
 # train_ledger, whose spend.csv drops the two unfinished runs (full copy: spend_full.csv); kwtfs-orch-r2s2 (those two
 # runs, from step 0, plus validation of the ten finished runs) -> stage2_ledger, with the two runs' earlier preempted
-# segments added to their segments.csv; the last orchestrator (remaining validation and test) is read live.
-# v4/r2b: kwtfs-orch-r2b (training) -> train_ledger; kwtfs-orch-r2bv (validation) -> val_ledger; test read live.
+# segments added to their segments.csv; kwtfs-orch-r2t (seed-2 E2 validation and test) -> test_ledger; one test job
+# launched from the working machine -> direct_ledger; kwtfs-orch-r2t3 (the test adapters left when the working machine
+# restarted) is read live. Two test runs in test_ledger/direct_ledger lost their VMs without writing logs/REASON, so
+# spend.py times them to "now" and overstates them; docs/v4-compute.md uses their last log upload (00:20 UTC) instead.
+# v4/r2b: kwtfs-orch-r2b (training) -> train_ledger; kwtfs-orch-r2bv (validation) -> val_ledger; kwtfs-orch-r2bt (test) read live.

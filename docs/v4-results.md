@@ -203,6 +203,8 @@ The 8B step-25 completions are in `gs://tpu-builder1-kwtfs/v4/r1b/v4r1b-test-8b-
 
 Added 2026-12-14 (research step R2). In "Stopping step chosen on validation" the rule picked step 25, the earliest saved checkpoint, for both arms at every size, so an earlier step might be better. R2 reruns GRPO for a short schedule that saves a checkpoint every 5 steps and applies the R1 rule to steps 0 to 50.
 
+In brief: stopping before step 25 does not help. On validation, steps 5 to 15 are below step 20 to 30 for every arm, and SFT is never chosen. The rule picks a step other than 25 for four of the six arms (E3b step 20 at 1.7B and 4B, E3b step 30 and E2 step 20 at 8B), but none of those choices is separated from step 25: the validation curves are flat between steps 20 and 30. On test the chosen steps give about what R1's step 25 gave. The R1 conclusions stand with three seeds: E3b beats E2 at 8B on four of five splits (p = 0.05, the smallest possible), and at 1.7B on v3 test, hard OOD and v4 test but not v3 OOD; at 4B the arms are level except on v4 OOD. The reruns turned out to be bit-for-bit copies of the original runs wherever a run was not interrupted after a checkpoint.
+
 ### Protocol
 
 Fixed and committed before any R2 validation numbers came in. The R1 validation and test numbers at steps 25 to 150 had already been seen.
@@ -216,10 +218,157 @@ Fixed and committed before any R2 validation numbers came in. The R1 validation 
 7. **Test.** The chosen-step adapters are scored on the five test splits (test ood ood_hard test_v4 ood_v4), auto control, and reported as in R1: E3b vs E2 and each arm vs SFT, with tokens, using `scripts/v4_r1.py test` (exact one-sided permutation test over seeds, paired bootstrap over questions of the seed-averaged accuracy). If the chosen step is 25 for an arm, the rerun's step-25 test numbers are shown next to R1's as a second reproducibility check. If SFT is chosen for an arm, its existing test numbers are used.
 8. **Seeds.** Every size uses seeds 0 to 2. At five seeds the estimate for training, validation and test was above the compute caps (about $25 against $12 for 1.7B and 4B, and about $28 against $23 for 8B, at the watchdog's rates), so R2 runs three seeds per arm within a total cap of $35 ($17 for 1.7B and 4B, $23 for 8B). "Mean over the seeds" in the rule is the mean over these three. With three seeds the smallest possible one-sided permutation p for E3b vs E2 is 1/20 = 0.05. The reproducibility check compares the rerun seeds 0 to 2 with the same seeds of the original runs, and in the test comparison R1's numbers are shown both for all five seeds and for seeds 0 to 2.
 
+### What ran, and deviations from the protocol
+
+- **Training.** All 18 reruns (3 seeds x 2 arms x 3 sizes) finished 50 steps with committed checkpoints at every 5 steps. For every run the step-50 export matches its end-of-run `out/lora.npz` exactly. The 1.7B and 4B training orchestrator (`kwtfs-orch-r2`) hit its $12 watchdog cap with 10 of 12 runs done. The cap for v4/r2 was then raised to $21 (R2 total still inside $35), and the two missing runs (1.7B and 4B e2-s2, neither with a checkpoint yet) were rerun from step 0 on `kwtfs-orch-r2s2`.
+- **Validation, E2 seed 2 at 1.7B and 4B.** Spot v5e was preempted often on 2026-12-14, and an evaluation job restarts from its first adapter after each preemption. To keep the paper on schedule, the two seed-2 E2 validation jobs were stopped once steps 5 to 20 (1.7B) and 5 to 25 (4B) were scored. Steps 25 and 50 of these runs are byte-identical to the R1 exports of the original runs (same MD5), so R1's validation completions are used for them. Steps 30 and 40 of E2 seed 2 were not scored at either size. In the curves below, E2 steps 30 and 40 are therefore the mean of seeds 0 and 1 only, and they enter the rule with the two seeds. Seed 2 cannot change the E2 choice at 4B: to put step 30 ahead of step 25 it would need 0.887 on val_v4, while its own step 25 scores 0.856 and its steps 5 to 25 rise steadily to that. At 1.7B, seed 2 would need 0.674 at step 30 (0.704 at step 40) to overtake step 25; its own steps 20, 25 and 50 score 0.650, 0.665 and 0.582, so a change is unlikely but cannot be ruled out.
+- **Validation, 8B e3b-s2 step 50.** Its job ended (exit code 0) without writing step 50; the log stops just after the step-50 adapter was loaded, and a preempted VM of that job was left behind, so the likely cause is a preemption at that point, but this was not established. It was re-scored on its own before the 8B selection was final.
+- **Test.** The E2 step-25 adapters at 1.7B and 4B are byte-identical to R1's, so R1's test completions are reused for them, and the two test jobs queued for them were cancelled. The first 1.7B E3b test job exited at once: its VM's copy of the inputs had no `labelled.jsonl`, although the file was in the run's input folder in GCS. It was rerun as `v4r2-test-1p7b-e3b-at20-s012b`, launched directly from the working machine. That machine restarted at about 00:16 UTC on 2026-12-15, while this job and the 4B E3b test job were still running and were being kept alive by its heartbeat. Both VMs were gone by 00:25, the 4B job after one adapter and the 1.7B job after two and a half. What was missing (4B e3b-s1 and s2 on all five splits, 1.7B e3b-s2 on test_v4 and ood_v4) was scored on a last orchestrator (`kwtfs-orch-r2t3`, queue `scripts/queues/v4_r2_test3.queue`), and the completions of all these jobs are pooled.
+- **Seeds.** Every size uses seeds 0 to 2 (protocol item 8). With three seeds per arm the smallest one-sided permutation p for E3b vs E2 is 0.05.
+
+### How the reruns compare with the original runs
+
+The reruns reproduce the original runs bit for bit, except where a spot preemption interrupted a run after its first checkpoint. For 8B e2-s0 the logged reward, accuracy, length and mode shares of the first 24 steps are identical to the original run. The exported step-25 adapters have the same MD5 hash as R1's exports for every 1.7B and 4B run except 4B e3b-s0 and e3b-s1, and the same CRC32C for every 8B run checked except e3b-s2. On validation, step 25 of every other rerun gives exactly R1's accuracy on val_v4 and on v3 val. So the sanity check asked for in the plan ("close to R1, though not bit for bit") is stronger than expected: the training on TPU is deterministic for a given seed. It also means that the steps 5 to 20 measured here are the steps the original runs went through on their way to step 25.
+
+The exceptions come from a flaw in resuming. Three E3b reruns were preempted after a checkpoint and resumed from it: 4B e3b-s0 from step 20, 4B e3b-s1 from step 5 and 8B e3b-s2 from step 20. Tunix restores the weights, the optimizer and the data position, but the β-anneal counter in `kwtfs/rewards.py` lives in the process and restarts at zero, so after the resume the regret term is weighted 0.5 again instead of continuing its decline (0.5 × (1 − completions/2880)). Steps after the resume point therefore follow a slightly different reward schedule from the original run (the original 8B e3b-s1 had the same flaw in R1). Those seeds were not rerun. They are marked † below, and the affected checkpoints are: 4B e3b-s0 steps 25 to 50, 4B e3b-s1 steps 10 to 50, 8B e3b-s2 steps 25 to 50. E2 runs are not affected, because their regret term is off. Every other interrupted run had no checkpoint yet and restarted from step 0, which reproduces the original exactly.
+
+Step-25 validation accuracy, R1 run vs rerun (seeds 0, 1, 2):
+
+| size | arm | val_v4 R1 (s0, s1, s2) | val_v4 rerun (s0, s1, s2) |
+|---|---|---|---|
+| 1.7B | E2 | 0.728, 0.661, 0.665 | 0.728, 0.661, 0.665 ‡ |
+| 1.7B | E3b | 0.687, 0.726, 0.709 | 0.687, 0.726, 0.709 |
+| 4B | E2 | 0.859, 0.828, 0.856 | 0.859, 0.828, 0.856 |
+| 4B | E3b | 0.850, 0.854, 0.811 | 0.857 †, 0.869 †, 0.811 |
+| 8B | E2 | 0.778, 0.756, 0.765 | 0.778, 0.756, 0.765 |
+| 8B | E3b | 0.852, 0.856, 0.856 | 0.852, 0.856, 0.859 † |
+
+† the rerun resumed from a checkpoint before step 25 (β anneal restarted); ‡ step 25 of this rerun was not scored on validation, because its adapter is byte-identical to R1's export, whose score is shown. Every rerun that was not interrupted after a checkpoint reproduces R1 exactly. The three that were differ from R1 by +0.7, +1.5 and +0.4 points on val_v4.
+
+**Chosen steps after a resume point.** Two chosen-step adapters come from the affected part of a run. At 4B, E3b step 20 includes e3b-s1, which resumed from step 5. (e3b-s0 resumed from step 20 itself, so its step-20 checkpoint comes before the resume and is unaffected.) At 8B, E3b step 30 includes e3b-s2, which resumed from step 20. In both cases the affected seed is not an outlier on validation: 4B E3b step 20 scores 0.863, 0.863 and 0.846 for seeds 0, 1 and 2, and 8B E3b step 30 scores 0.857, 0.857 and 0.863. No 1.7B run resumed, and no E2 choice is affected.
+
+### Validation curves and chosen steps
+
+Mean val_v4 accuracy ± sd over seeds 0 to 2, with mean generated tokens in brackets, and the seed-mean accuracy on val_v4 plus v3 val (839 items). Step 0 is the SFT start, scored once and counted for every seed. The chosen step is in bold. ‡ marks E2 steps 30 and 40 at 1.7B and 4B, which are the mean of seeds 0 and 1 only (see "What ran, and deviations from the protocol"). Raw numbers are in `r2_early` in [data/v4_results.json](data/v4_results.json). Completions are in `gs://tpu-builder1-kwtfs/v4/r2/v4r2-val-*/out/` and `.../v4/r2b/v4r2-val-*/out/`; the SFT rows reuse R1's validation completions.
+
+**1.7B** (SFT start: val_v4 0.674, 35 tokens; val_v4 + v3 val 0.663)
+
+| step | E2 val_v4 acc (tokens) | E2 val_v4 + v3 val | E3b val_v4 acc (tokens) | E3b val_v4 + v3 val |
+|---|---|---|---|---|
+| 0 (SFT) | 0.674 ± 0.000 (35) | 0.663 | 0.674 ± 0.000 (35) | 0.663 |
+| 5 | 0.672 ± 0.004 (38) | 0.668 | 0.676 ± 0.005 (39) | 0.669 |
+| 10 | 0.668 ± 0.011 (40) | 0.663 | 0.700 ± 0.029 (48) | 0.698 |
+| 15 | 0.652 ± 0.013 (42) | 0.657 | 0.701 ± 0.025 (61) | 0.724 |
+| 20 | 0.678 ± 0.043 (48) | 0.689 | **0.712 ± 0.014 (70)** | 0.740 |
+| 25 | **0.685 ± 0.037 (52)** | 0.700 | 0.707 ± 0.019 (78) | 0.733 |
+| 30 | 0.690 ± 0.048 (53) ‡ | 0.703 ‡ | 0.705 ± 0.042 (78) | 0.726 |
+| 40 | 0.675 ± 0.046 (60) ‡ | 0.687 ‡ | 0.675 ± 0.068 (66) | 0.690 |
+| 50 | 0.599 ± 0.022 (55) | 0.615 | 0.652 ± 0.091 (57) | 0.655 |
+
+- E2: val_v4 best step 25, runner-up 20, difference +0.7 points [-0.9, +2.2]; not separated, so chosen on val_v4 + v3 val: step 25 (runner-up 20, +1.2 [-0.0, +2.4]). Chosen step: 25.
+- E3b: val_v4 best step 20, runner-up 25, difference +0.5 points [-1.0, +2.0]; not separated, so chosen on val_v4 + v3 val: step 20 (runner-up 25, +0.7 [-0.4, +1.9]). Chosen step: 20.
+
+**4B** (SFT start: val_v4 0.778, 35 tokens; val_v4 + v3 val 0.772)
+
+| step | E2 val_v4 acc (tokens) | E2 val_v4 + v3 val | E3b val_v4 acc (tokens) | E3b val_v4 + v3 val |
+|---|---|---|---|---|
+| 0 (SFT) | 0.778 ± 0.000 (35) | 0.772 | 0.778 ± 0.000 (35) | 0.772 |
+| 5 | 0.773 ± 0.003 (35) | 0.762 | 0.771 ± 0.009 (36) | 0.762 |
+| 10 | 0.765 ± 0.016 (38) | 0.747 | 0.833 ± 0.021 (59) | 0.830 |
+| 15 | 0.799 ± 0.005 (48) | 0.786 | 0.854 ± 0.021 (76) | 0.853 |
+| 20 | 0.821 ± 0.009 (56) | 0.821 | **0.857 ± 0.010 (78)** | 0.855 |
+| 25 | **0.848 ± 0.017 (61)** | 0.846 | 0.846 ± 0.030 (74) | 0.843 |
+| 30 | 0.828 ± 0.037 (53) ‡ | 0.829 ‡ | 0.824 ± 0.042 (69) | 0.826 |
+| 40 | 0.817 ± 0.032 (49) ‡ | 0.821 ‡ | 0.806 ± 0.039 (57) | 0.812 |
+| 50 | 0.828 ± 0.024 (49) | 0.833 | 0.805 ± 0.028 (48) | 0.812 |
+
+- E2: val_v4 best step 25, runner-up 50, difference +1.9 points [+0.4, +3.5]. Chosen step: 25.
+- E3b: val_v4 best step 20, runner-up 15, difference +0.4 points [-0.7, +1.5]; not separated, so chosen on val_v4 + v3 val: step 20 (runner-up 15, +0.2 [-0.7, +1.0]). Chosen step: 20.
+
+**8B** (SFT start: val_v4 0.759, 22 tokens; val_v4 + v3 val 0.757)
+
+| step | E2 val_v4 acc (tokens) | E2 val_v4 + v3 val | E3b val_v4 acc (tokens) | E3b val_v4 + v3 val |
+|---|---|---|---|---|
+| 0 (SFT) | 0.759 ± 0.000 (22) | 0.757 | 0.759 ± 0.000 (22) | 0.757 |
+| 5 | 0.756 ± 0.004 (22) | 0.756 | 0.763 ± 0.003 (26) | 0.769 |
+| 10 | 0.763 ± 0.004 (24) | 0.765 | 0.781 ± 0.006 (37) | 0.787 |
+| 15 | 0.762 ± 0.017 (30) | 0.773 | 0.836 ± 0.002 (50) | 0.854 |
+| 20 | **0.770 ± 0.009 (31)** | 0.775 | 0.845 ± 0.006 (57) | 0.863 |
+| 25 | 0.766 ± 0.011 (30) | 0.771 | 0.856 ± 0.004 (65) | 0.868 |
+| 30 | 0.765 ± 0.007 (28) | 0.775 | **0.859 ± 0.003 (67)** | 0.871 |
+| 40 | 0.759 ± 0.010 (25) | 0.770 | 0.852 ± 0.004 (62) | 0.865 |
+| 50 | 0.752 ± 0.028 (20) | 0.755 | 0.851 ± 0.004 (56) | 0.861 |
+
+- E2: val_v4 best step 20, runner-up 25, difference +0.4 points [-0.4, +1.1]; not separated, so chosen on val_v4 + v3 val: step 20 (runner-up 30, -0.0 [-0.8, +0.8]). Chosen step: 20.
+- E3b: val_v4 best step 30, runner-up 25, difference +0.4 points [-0.7, +1.5]; not separated, so chosen on val_v4 + v3 val: step 30 (runner-up 25, +0.2 [-0.6, +1.1]). Chosen step: 30.
+
+The rule picks a step other than 25 for four of the six arms: E3b step 20 at 1.7B and at 4B, E3b step 30 at 8B, and E2 step 20 at 8B. It keeps step 25 for E2 at 1.7B and 4B. SFT (step 0) is never chosen. But none of the four changes is supported by the data. For five of the six choices val_v4 cannot separate the best step from the runner-up, and the pooled val_v4 + v3 val set cannot either: every one of those differences is under 1.3 points, with a CI that includes zero. Only 4B E2 is separated, and there step 25 is the choice. So the honest reading is that the validation curve is flat between steps 20 and 30 at every size, and step 25 is as good a stopping point as any step in that range.
+
+The curves have the same shape at all three sizes. Step 5 is at the SFT start for every arm. E3b climbs from step 10 (1.7B 0.700, 4B 0.833, 8B 0.781) to its peak at step 20 or 30, while E2 stays near SFT until step 15 at 1.7B and 4B and then rises to its peak at step 25; at 8B, E2 never moves more than about a point from SFT (0.752 to 0.770 across all steps). After the peak accuracy falls again, steeply for E3b at 1.7B (0.712 at step 20 to 0.652 at step 50, with seed 0 down to 0.550) and gently elsewhere. Tokens rise with accuracy, so the gains come with longer answers, as R1 found at step 25. Stopping earlier than step 20 does not help any arm on validation.
+
+### Test at the chosen steps
+
+Accuracy is the mean ± sd over seeds 0 to 2, with mean generated tokens in brackets. CIs are paired bootstraps over questions of the seed-averaged accuracy, in percentage points. p is the exact one-sided permutation test over the 3 + 3 seeds, whose smallest possible value is 0.05. The E2 step-25 rows at 1.7B and 4B reuse R1's test completions (`.../v4/r1/v4r1-test-1p7b-e2-at25-s012/`, `.../v4/evalA/v4a-eval-4b-e2at25/`), because the adapters are byte-identical. New completions are in `gs://tpu-builder1-kwtfs/v4/r2/v4r2-test-*/out/` and `.../v4/r2b/v4r2-test-*/out/` (queues `scripts/queues/v4_r2_test*.queue` and `v4_r2b_test.queue`).
+
+**1.7B**: E2 at step 25, E3b at step 20.
+
+| split | SFT acc (tokens) | E2 acc (tokens) | E3b acc (tokens) | E3b − E2, points [95% CI] | perm. p (E3b > E2) | E2 − SFT, points [95% CI] | E3b − SFT, points [95% CI] |
+|---|---|---|---|---|---|---|---|
+| test | 0.651 (48) | 0.729 ± 0.066 (64) | 0.794 ± 0.004 (83) | +6.5 [+4.9, +8.1] | 0.050 | +7.8 [+5.3, +10.4] | +14.3 [+11.3, +17.4] |
+| ood | 0.583 (46) | 0.615 ± 0.047 (50) | 0.583 ± 0.027 (72) | -3.2 [-5.8, -0.5] | 0.800 | +3.3 [+0.4, +6.2] | +0.1 [-3.5, +3.6] |
+| ood_hard | 0.474 (67) | 0.661 ± 0.077 (97) | 0.747 ± 0.049 (123) | +8.6 [+5.6, +11.7] | 0.100 | +18.7 [+14.7, +22.7] | +27.2 [+22.4, +32.0] |
+| test_v4 | 0.667 (36) | 0.702 ± 0.025 (51) | 0.727 ± 0.017 (69) | +2.5 [+1.3, +3.8] | 0.150 | +3.5 [+1.5, +5.5] | +6.0 [+3.8, +8.2] |
+| ood_v4 | 0.469 (13) | 0.490 ± 0.053 (27) | 0.491 ± 0.010 (94) | +0.1 [-1.8, +2.0] | 0.450 | +2.1 [-0.3, +4.6] | +2.2 [-0.8, +5.2] |
+
+**4B**: E2 at step 25, E3b at step 20 (seed 1 resumed from step 5, so its β anneal restarted; see above).
+
+| split | SFT acc (tokens) | E2 acc (tokens) | E3b acc (tokens) | E3b − E2, points [95% CI] | perm. p (E3b > E2) | E2 − SFT, points [95% CI] | E3b − SFT, points [95% CI] |
+|---|---|---|---|---|---|---|---|
+| test | 0.748 (45) | 0.824 ± 0.015 (71) | 0.827 ± 0.030 (82) | +0.3 [-0.9, +1.6] | 0.450 | +7.5 [+5.1, +10.0] | +7.9 [+5.2, +10.6] |
+| ood | 0.785 (46) | 0.744 ± 0.010 (69) | 0.738 ± 0.021 (85) | -0.7 [-2.5, +1.1] | 0.750 | -4.1 [-7.3, -0.7] | -4.7 [-8.1, -1.4] |
+| ood_hard | 0.711 (67) | 0.873 ± 0.032 (107) | 0.857 ± 0.053 (120) | -1.6 [-3.4, +0.2] | 0.750 | +16.2 [+11.6, +21.1] | +14.6 [+9.7, +19.7] |
+| test_v4 | 0.763 (34) | 0.835 ± 0.003 (60) | 0.845 ± 0.011 (77) | +1.1 [+0.1, +2.0] | 0.150 | +7.1 [+5.3, +8.9] | +8.2 [+6.2, +10.1] |
+| ood_v4 | 0.593 (11) | 0.636 ± 0.028 (65) | 0.680 ± 0.019 (102) | +4.4 [+2.8, +6.0] | 0.100 | +4.2 [+1.8, +6.6] | +8.7 [+5.9, +11.3] |
+
+**8B**: E2 at step 20, E3b at step 30 (seed 2 resumed from step 20).
+
+| split | SFT acc (tokens) | E2 acc (tokens) | E3b acc (tokens) | E3b − E2, points [95% CI] | perm. p (E3b > E2) | E2 − SFT, points [95% CI] | E3b − SFT, points [95% CI] |
+|---|---|---|---|---|---|---|---|
+| test | 0.773 (33) | 0.788 ± 0.009 (40) | 0.889 ± 0.001 (67) | +10.1 [+7.8, +12.5] | 0.050 | +1.5 [-0.3, +3.2] | +11.5 [+8.8, +14.3] |
+| ood | 0.680 (26) | 0.722 ± 0.044 (39) | 0.741 ± 0.017 (69) | +2.0 [-0.7, +4.6] | 0.300 | +4.1 [+1.4, +7.0] | +6.1 [+2.0, +10.3] |
+| ood_hard | 0.694 (38) | 0.769 ± 0.047 (56) | 0.932 ± 0.008 (95) | +16.4 [+12.5, +20.5] | 0.050 | +7.4 [+4.6, +10.6] | +23.8 [+18.9, +29.2] |
+| test_v4 | 0.756 (22) | 0.774 ± 0.010 (30) | 0.844 ± 0.003 (65) | +6.9 [+5.2, +8.7] | 0.050 | +1.8 [+0.4, +3.1] | +8.7 [+6.7, +10.7] |
+| ood_v4 | 0.613 (11) | 0.608 ± 0.003 (13) | 0.741 ± 0.007 (88) | +13.3 [+11.0, +15.6] | 0.050 | -0.6 [-1.9, +0.8] | +12.8 [+10.3, +15.2] |
+
+**Chosen step against R1's step 25, same seeds (0 to 2).** Mean test accuracy. For E2 at 1.7B and 4B the two rows are the same adapters.
+
+| size | arm | step | test | ood | ood_hard | test_v4 | ood_v4 |
+|---|---|---|---|---|---|---|---|
+| 1.7B | E2 | chosen (25) | 0.729 | 0.615 | 0.661 | 0.702 | 0.490 |
+| 1.7B | E2 | R1 step 25 | 0.729 | 0.615 | 0.661 | 0.702 | 0.490 |
+| 1.7B | E3b | chosen (20) | 0.794 | 0.583 | 0.747 | 0.727 | 0.491 |
+| 1.7B | E3b | R1 step 25 | 0.778 | 0.615 | 0.731 | 0.729 | 0.509 |
+| 4B | E2 | chosen (25) | 0.824 | 0.744 | 0.873 | 0.835 | 0.636 |
+| 4B | E2 | R1 step 25 | 0.824 | 0.744 | 0.873 | 0.835 | 0.636 |
+| 4B | E3b | chosen (20) | 0.827 | 0.738 | 0.857 | 0.845 | 0.680 |
+| 4B | E3b | R1 step 25 | 0.825 | 0.728 | 0.839 | 0.843 | 0.660 |
+| 8B | E2 | chosen (20) | 0.788 | 0.722 | 0.769 | 0.774 | 0.608 |
+| 8B | E2 | R1 step 25 | 0.790 | 0.712 | 0.776 | 0.777 | 0.607 |
+| 8B | E3b | chosen (30) | 0.889 | 0.741 | 0.932 | 0.844 | 0.741 |
+| 8B | E3b | R1 step 25 | 0.888 | 0.742 | 0.939 | 0.837 | 0.729 |
+
+What it shows:
+
+- **Stopping earlier than step 25 does not help.** Steps 5 to 15 are below the chosen steps on validation for every arm, and the chosen steps (20, 25 or 30) are not separated from step 25 on validation. On test, the four arms whose chosen step differs from 25 are within 2 points of R1's step 25 (same seeds) on 19 of their 20 splits. The exception is 1.7B E3b at step 20, which is 3.2 points lower on v3 OOD (and 1.8 lower on v4 OOD, but 1.6 higher on v3 test and hard OOD). 4B E3b at step 20 is 1.8 and 2.0 points higher on hard OOD and v4 OOD. None of these differences is large next to the spread between seeds.
+- **E3b vs E2 at the chosen steps.** At 8B, E3b beats E2 on four of five splits with every E3b seed above every E2 seed (p = 0.05, the smallest possible with three seeds): +10.1 points on v3 test, +16.4 on hard OOD, +6.9 on v4 test and +13.3 on v4 OOD. On v3 OOD it is +2.0, CI [-0.7, +4.6]. At 1.7B, E3b is ahead on v3 test (+6.5, p = 0.05), hard OOD (+8.6) and v4 test (+2.5), level on v4 OOD (+0.1) and behind on v3 OOD (-3.2, CI [-5.8, -0.5]). At 4B the arms are level on v3 test, v3 OOD, hard OOD and v4 test (within 1.6 points), and E3b is ahead on v4 OOD (+4.4, CI [+2.8, +6.0], p = 0.10).
+- **Each arm vs SFT.** At 8B, E3b is 6.1 to 23.8 points above SFT on every split; E2 is above SFT on v3 OOD (+4.1), hard OOD (+7.4) and v4 test (+1.8), +1.5 on v3 test with a CI that includes zero, and level on v4 OOD. At 1.7B, E3b is above SFT on v3 test (+14.3), hard OOD (+27.2) and v4 test (+6.0) and level on v3 OOD and v4 OOD; E2 is above on four splits and level on v4 OOD. At 4B both arms are 4 to 16 points above SFT on four splits and 4 to 5 points below it on v3 OOD, as in R1.
+- **Tokens.** The chosen-step adapters generate more than SFT, and E3b more than E2, on every split, as at step 25 in R1 (for example 8B v4 OOD: SFT 11, E2 13, E3b 88).
+
 ## What it shows
 
-The first four bullets use the stopping step chosen on validation (step 25 for both arms at every size; see "Stopping step chosen on validation"). The tables for 1.7B, 4B and 8B at the top of this document are at step 150, the end of the planned schedule.
+The first bullet is R2. The next four use the stopping step chosen on validation in R1 (step 25 for both arms at every size; see "Stopping step chosen on validation"). The tables for 1.7B, 4B and 8B at the top of this document are at step 150, the end of the planned schedule.
 
+- **Steps before 25 are not better (R2).** Rerunning GRPO with a checkpoint every 5 steps and three seeds per arm, steps 5 to 15 are below steps 20 to 30 on validation for every arm, SFT is never chosen, and steps 20, 25 and 30 cannot be told apart. At the chosen steps (20 to 30) test accuracy is about what step 25 gave. See "Steps before 25".
 - **150 GRPO steps is too many at every size. The validation split picks step 25 for both arms at all three sizes.** On val_v4 every arm except 1.7B E2 is most accurate at step 25 and less accurate at step 150. 1.7B E2 dips at step 50 and recovers to about its step-25 level. The fall is largest at 4B (E2 .845 to .718, E3b .842 to .700). Generated tokens fall with accuracy. So the step-150 tables understate what GRPO does here, most of all at 4B.
 - **At the validated step, the regret reward beats the outcome-only reward at 1.7B and 8B, but not at 4B.**
   - At 8B, E3b beats E2 on all five splits, with permutation p of .004 on four of them and .028 on v3 OOD: +9.9 points on v3 test, +6.5 on v3 OOD, +17.8 on hard OOD, +6.2 on v4 test and +11.1 on v4 OOD. Every E3b seed is above every E2 seed on all splits except v3 OOD.
@@ -239,7 +388,7 @@ The first four bullets use the stopping step chosen on validation (step 25 for b
 
 - Each arm has 5 seeds, so the seed-level permutation p cannot go below .004, and with E3b's spread at 8B the hard OOD and v4 OOD differences stay above .05. One 8B E3b seed (s1) was preempted six times and finished from its step-50 checkpoint on a recovery queue (Tunix checkpoint restore; init LoRA not reloaded, per commit f3c7d47).
 - The v3 equivalence check (v4 profiles vs the stored v3 profiles) remains open: the v3 files are not visible to this project.
-- The stopping step is chosen from six saved checkpoints (25 to 150). Step 25 is the earliest, and it wins everywhere, so a still earlier step might be better; that was not tested. val_v4 (540 items) could not separate step 25 from the runner-up for 1.7B E2 and 8B E3b; the larger val_v4 + v3 val set was used there (see the protocol).
+- The stopping step is chosen from six saved checkpoints (25 to 150). Step 25 is the earliest, and it wins everywhere. R2 ("Steps before 25") tested steps 0 to 50 with three seeds per arm: no earlier step is better, and steps 20 to 30 are indistinguishable on validation. val_v4 (540 items) could not separate step 25 from the runner-up for 1.7B E2 and 8B E3b; the larger val_v4 + v3 val set was used there (see the protocol).
 - v4 OOD is scored on a fixed 1,200-row sample of its 3,804 items to fit the evaluation budget.
 - The main E3b arm uses MiniLM probe features, unlike v3, so it is not the same arm as E3b in v3. The e3bh arm (hidden-state probe) is the closer match.
 

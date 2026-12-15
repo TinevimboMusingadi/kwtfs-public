@@ -114,7 +114,7 @@ def cmd_select(args, items):
     res["sft"] = {name: v3.summarise(d[("sft", None, 0)])
                   for name, d in (("val_v4", val), ("val", v3val), ("pooled", pooled))
                   if ("sft", None, 0) in d}
-  for arm in ("e2", "e3b"):
+  for arm in args.arms:
     cur = {"val_v4": curve(val, args.size, arm), "val": curve(v3val, args.size, arm),
            "pooled": curve(pooled, args.size, arm)}
     pick = choose(cur["val_v4"], val, args.size, arm,
@@ -130,7 +130,7 @@ def cmd_select(args, items):
     res[arm] = out
   pathlib.Path(args.out).write_text(json.dumps(res, indent=1))
   print(f"== {args.size}  SFT val_v4 {res.get('sft', {}).get('val_v4', {}).get('acc')}")
-  for arm in ("e2", "e3b"):
+  for arm in args.arms:
     r = res[arm]
     for step, c in r["curve"]["val_v4"].items():
       p = r["curve"]["pooled"].get(step, {})
@@ -196,6 +196,7 @@ def main():
   ap.add_argument("--steps", nargs="+", type=int, help="candidate steps (default R1's 25-150); "
                   "0 makes the SFT start a candidate (R2)")
   ap.add_argument("--seeds", type=int, help="number of seeds, 0..n-1 (default 5)")
+  ap.add_argument("--arms", nargs="+", default=["e2", "e3b"], help="select: arms to choose for")
   ap.add_argument("--no-stand-in", action="store_true", help="drop R1's stand-in table (R2 runs)")
   args = ap.parse_args()
   global STEPS, SEEDS  # pylint: disable=global-statement
