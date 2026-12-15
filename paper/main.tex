@@ -24,7 +24,7 @@
 \maketitle
 
 \begin{abstract}
-A language model that can answer in a single forward pass, in a few words, or after step-by-step reasoning should choose among these modes per question. We train Qwen3 models at 1.7B, 4B and 8B parameters to make this choice. Labels come from measuring each model in every mode (capability profiling). Training is a short supervised warm start followed by GRPO, and we compare two rewards. One rewards only the outcome. The other adds a regret term that scores the chosen mode against a probe's estimate of the best mode for the question. Every arm has five seeds, and the GRPO stopping step is chosen on a held-out validation split, by a rule fixed before test results were read. Validation picks an early stopping point (step 25 of a planned 150) for both rewards at every size; training to the planned end overtrains, and accuracy and answer length fall together. At the validated step the regret reward beats the outcome-only reward on all five test sets at 8B. On the sealed v3 test set it scores 88.9\% against 79.0\%, and on a hard out-of-domain set 94.5\% against 76.6\% ($p=.004$ for both, exact permutation test over seeds). It also wins on three of five sets at 1.7B. At 4B the two rewards are level, but when a third of the 4B RL pool is made of questions where a fast mode is best, the regret reward wins on the two hardest out-of-domain sets ($p=.004$). At 1.7B and 8B the regret-reward models beat supervised fine-tuning alone on every test set. At 8B, choosing its own mode, the regret-reward model matches the fine-tuned model forced to always reason. These gains come from fixing routing, and they use more tokens than supervised fine-tuning alone. A feasibility study finds that adding per-question thinking budgets does not improve routing over the three modes. The whole study cost about US\$116 on spot accelerators.
+A language model that can answer in a single forward pass, in a few words, or after step-by-step reasoning should choose among these modes per question. We train Qwen3 models at 1.7B, 4B and 8B parameters to make this choice. Labels come from measuring each model in every mode (capability profiling). Training is a short supervised warm start followed by GRPO, and we compare two rewards. One rewards only the outcome. The other adds a regret term that scores the chosen mode against a probe's estimate of the best mode for the question. Every arm has five seeds, and the GRPO stopping step is chosen on a held-out validation split, by a rule fixed before test results were read. Validation picks an early stopping point (step 25 of a planned 150) for both rewards at every size; training to the planned end overtrains, and accuracy and answer length fall together. A rerun with checkpoints every five steps finds no better earlier step. At the validated step the regret reward beats the outcome-only reward on all five test sets at 8B. On the sealed v3 test set it scores 88.9\% against 79.0\%, and on a hard out-of-domain set 94.5\% against 76.6\% ($p=.004$ for both, exact permutation test over seeds). It also wins on three of five sets at 1.7B. At 4B the two rewards are level, but when a third of the 4B RL pool is made of questions where a fast mode is best, the regret reward wins on the two hardest out-of-domain sets ($p=.004$). At 1.7B and 8B the regret-reward models beat supervised fine-tuning alone on every test set. At 8B, choosing its own mode, the regret-reward model matches the fine-tuned model forced to always reason. These gains come from fixing routing, and they use more tokens than supervised fine-tuning alone. A feasibility study finds that adding per-question thinking budgets does not improve routing over the three modes. The whole study cost about US\$151 on spot accelerators.
 \end{abstract}
 
 \section{Introduction}
@@ -159,6 +159,8 @@ Figure~\ref{fig:val} shows the validation curves. The rule picks step 25 for bot
   \item \textbf{Separation.} In four of six cases val\_v4 alone separates step 25 from the runner-up. For 1.7B \Etwo\ and 8B \Ethree\ it does not, and the pooled set also picks step 25. For 1.7B \Etwo\ the choice is close to a tie: step 25 leads step 150 by 0.7 points, CI $[-1.0,+2.5]$.
   \item \textbf{Shape of the curves.} Accuracy falls after step 25 almost everywhere, and tokens fall with it. The fall is steepest at 4B, where both rewards end well below their SFT start: \Etwo\ goes from .845 to .718 and \Ethree\ from .842 to .700. The 1.7B \Etwo\ curve dips at step 50 and recovers.
 \end{itemize}
+
+\paragraph{Steps before 25.} Step 25 was the earliest saved checkpoint, so an earlier step might do better. We reran GRPO for 50 steps at every size with three seeds per arm and a checkpoint every five steps, counted SFT as step 0, and applied the same rule. The reruns reproduce the original runs exactly: the step-25 adapters are byte-identical to the originals, except for three seeds that resumed after preemption. Steps 5--15 are below steps 20--30 on validation for every arm, and SFT is never chosen. The rule picks step 25 for \Etwo\ at 1.7B and 4B, step 20 for \Etwo\ at 8B and for \Ethree\ at 1.7B and 4B, and step 30 for \Ethree\ at 8B. Only one of these six choices (4B \Etwo, step 25) is separated from its runner-up on validation; the curves are flat between steps 20 and 30. On test, the four arms whose step changed are within 2 points of step 25 (same seeds) on 19 of 20 splits. At 8B, \Ethree\ again beats \Etwo\ by 10.1, 16.4, 6.9 and 13.3 points on v3 test, hard OOD, v4 test and v4 OOD, with every \Ethree\ seed above every \Etwo\ seed ($p=.05$, the smallest possible with three seeds). We therefore keep step 25.
 
 \subsection{Main result: test accuracy at the validated step}
 
@@ -333,11 +335,11 @@ One finding is useful for evaluation. 6--13\% of reasoning samples hit the 256-t
 
 \begin{itemize}
   \item \textbf{Seeds.} Five seeds per arm put the smallest permutation $p$ at .004, and some differences rest on few seeds with large spread.
-  \item \textbf{Stopping step.} It is chosen from six saved checkpoints, and the earliest one won everywhere, so an earlier step might do better. For two of six choices val\_v4 alone could not separate the top steps.
+  \item \textbf{Stopping step.} The main runs saved six checkpoints, and the earliest (step 25) won everywhere. A rerun with checkpoints every five steps (three seeds per arm) found no better earlier step, but steps 20--30 cannot be told apart on validation. For two of six main choices val\_v4 alone could not separate the top steps.
   \item \textbf{Ablation coverage.} The probe ablation is at 4B and step 150 only. The fast-heavy pool was tried at 4B only, and it changes the skill mix along with the label mix.
   \item \textbf{Evaluation sample.} v4 OOD is scored on a fixed 1{,}200-item sample.
   \item \textbf{SFT baseline.} SFT is one run per size.
-  \item \textbf{Resumed runs.} The regret weight's anneal counter restarts when a run resumes from a mid-run checkpoint, which affected one 8B \Ethree\ seed in the main study.
+  \item \textbf{Resumed runs.} The regret weight's anneal counter restarts when a run resumes from a mid-run checkpoint, which affected one 8B \Ethree\ seed in the main study and two seeds whose checkpoints enter the step-20 and step-30 choices of the early-step rerun.
   \item \textbf{v3 comparison.} We could not check that v4 profiling reproduces the stored v3 profiles.
 \end{itemize}
 
@@ -359,11 +361,12 @@ SFT and GRPO, 8B seeds 0--2 (TPU v6e) & 22 \\
 Evaluation of the main runs & 5 \\
 Follow-ups (training length, 8B seeds 3--4, probe ablation) & 19 \\
 Stopping-step validation and test & 17 \\
+Early-step rerun, all sizes, three seeds per arm & 35 \\
 Fast-heavy 4B pool (profiling, training, validation, test) & 17 \\
 Thinking-budget feasibility study & 1 \\
 Orchestration and one wasted idle VM & 7 \\
 \midrule
-Total & about 116 \\
+Total & about 151 \\
 \bottomrule
 \end{tabular}
 \end{table}

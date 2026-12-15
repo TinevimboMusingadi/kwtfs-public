@@ -3,6 +3,8 @@
     # 1. choose: val curves and the chosen step per (size, arm)
     python scripts/v4_r1.py select --size 4B --items val_labelled.jsonl --runs runs/r1/v4r1-val-4b-* \
         --out r1_select_4B.json
+    # R2 (steps before 25): candidates 0 (SFT), 5-50, seeds 0-2, no R1 stand-ins
+    python scripts/v4_r1.py select --size 4B --steps 0 5 10 15 20 25 30 40 50 --seeds 3 --no-stand-in ...
     # 2. test at the chosen steps (E3b vs E2, each arm vs SFT)
     python scripts/v4_r1.py test --size 4B --items labelled.jsonl --select r1_select_4B.json \
         --runs <eval run dirs holding the chosen-step and SFT completions> --out r1_test_4B.json
@@ -84,6 +86,8 @@ def set_protocol(steps=None, stand_in=None, size=None):
 
 
 def models_at(size, arm, step):
+  if step == 0:  # R2: the SFT start as a candidate; every seed is the same adapter
+    return [("sft", None, 0) for _ in SEEDS]
   return [(arm, s, STAND_IN.get((size, arm, s, step), step)) for s in SEEDS]
 
 
@@ -127,7 +131,7 @@ def cmd_select(args, items):
     res["sft"] = {name: v3.summarise(d[("sft", None, 0)])
                   for name, d in (("val_v4", val), ("val", v3val), ("pooled", pooled))
                   if ("sft", None, 0) in d}
-  for arm in ("e2", "e3b"):
+  for arm in args.arms:
     cur = {"val_v4": curve(val, args.size, arm), "val": curve(v3val, args.size, arm),
            "pooled": curve(pooled, args.size, arm)}
     pick = choose(cur["val_v4"], val, args.size, arm,
@@ -143,7 +147,7 @@ def cmd_select(args, items):
     res[arm] = out
   pathlib.Path(args.out).write_text(json.dumps(res, indent=1))
   print(f"== {args.size}  SFT val_v4 {res.get('sft', {}).get('val_v4', {}).get('acc')}")
-  for arm in ("e2", "e3b"):
+  for arm in args.arms:
     r = res[arm]
     for step, c in r["curve"]["val_v4"].items():
       p = r["curve"]["pooled"].get(step, {})
@@ -206,10 +210,19 @@ def main():
   ap.add_argument("--select")
   ap.add_argument("--out", required=True)
   ap.add_argument("--splits", nargs="+", default=["test", "ood", "ood_hard", "test_v4", "ood_v4"])
-  ap.add_argument("--steps", nargs="+", type=int, help="candidate steps (default: R1's)")
+  ap.add_argument("--steps", nargs="+", type=int, help="candidate steps (default R1's 25-150); "
+                  "0 makes the SFT start a candidate (R2)")
   ap.add_argument("--stand-in", help='JSON {"<arm>-s<seed>-at<step>": committed step} (default: R1\'s)')
+  ap.add_argument("--seeds", type=int, help="number of seeds, 0..n-1 (default 5)")
+  ap.add_argument("--arms", nargs="+", default=["e2", "e3b"], help="select: arms to choose for")
+  ap.add_argument("--no-stand-in", action="store_true", help="drop R1's stand-in table (R2 runs)")
   args = ap.parse_args()
+  global SEEDS  # pylint: disable=global-statement
   set_protocol(args.steps, args.stand_in, args.size)
+  if args.seeds:
+    SEEDS = range(args.seeds)
+  if args.no_stand_in:
+    STAND_IN.clear()
   items = {}
   with open(args.items, encoding="utf-8") as handle:
     for line in handle:
