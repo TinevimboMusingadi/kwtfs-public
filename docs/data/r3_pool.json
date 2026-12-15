@@ -1,0 +1,586 @@
+{
+ "spec": "kwtfs/data/r3_pool.py",
+ "target": 5542,
+ "fast_target": 1847,
+ "fast": {
+  "old_rl": 733,
+  "pool_unselected": 259,
+  "generator_new": 855,
+  "generator_new_available": 1591,
+  "generator_new_solvable_available": 1111,
+  "generator_new_solvable_used": 855,
+  "fast_mode_p_at_least_half": {
+   "old_rl": 0.602,
+   "pool_unselected": 0.78,
+   "generator_new": 1.0
+  }
+ },
+ "excluded_eval_overlap": {
+  "test_v4": [
+   "boolq-train-7469",
+   "gen-count-letters-1-False-13",
+   "gen-count-letters-1-False-31",
+   "gen-units-convert-2-False-True-70",
+   "numglue-train-train-000204",
+   "quartz-train-QRQA-10059-4-flip",
+   "quartz-train-QRQA-10136-1-flip",
+   "quartz-train-QRQA-10313-2-flip"
+  ],
+  "val_v4": [
+   "gen-count-letters-1-True-58",
+   "gen-units-convert-2-False-False-1",
+   "numglue-train-train-000264",
+   "quartz-train-QRQA-10278-4-flip",
+   "quartz-train-QRQA-10368-1"
+  ]
+ },
+ "excluded_from_old_rl": [
+  "gen-count-letters-1-False-13",
+  "gen-count-letters-1-False-31",
+  "gen-count-letters-1-True-58",
+  "quartz-train-QRQA-10313-2-flip"
+ ],
+ "rest_from_old_rl": 3695,
+ "old_rl_dropped": 1114,
+ "candidates": {
+  "profiled": 5150,
+  "n": 5150,
+  "by_arm": {
+   "easy": {
+    "n": 274,
+    "profiled": 274,
+    "fast_clear": 4
+   },
+   "yield": {
+    "n": 4876,
+    "profiled": 4876,
+    "fast_clear": 1587
+   }
+  },
+  "mix": {
+   "n": 5150,
+   "class_share": {
+    "fast": 0.309,
+    "cot": 0.33,
+    "contested": 0.361
+   },
+   "label_share": {
+    "jev": 0.196,
+    "direct": 0.407,
+    "cot": 0.397
+   },
+   "fast_label_share": {
+    "jev": 0.059,
+    "direct": 0.25
+   },
+   "open_answer_share": 0.295,
+   "source_share": {
+    "gen-date": 0.629,
+    "gen-arith": 0.163,
+    "gen-compare": 0.124,
+    "gen-count": 0.046,
+    "gen-units": 0.023,
+    "gen-sort": 0.008,
+    "gen-multicompare": 0.008
+   },
+   "skill_share": {
+    "date-arithmetic": 0.629,
+    "multi-step-arithmetic": 0.155,
+    "comparison": 0.132,
+    "counting": 0.046,
+    "unit-conversion": 0.023,
+    "sorting": 0.008,
+    "arithmetic": 0.008
+   }
+  }
+ },
+ "before": {
+  "n": 5542,
+  "class_share": {
+   "fast": 0.132,
+   "cot": 0.484,
+   "contested": 0.383
+  },
+  "label_share": {
+   "jev": 0.25,
+   "direct": 0.218,
+   "cot": 0.532
+  },
+  "fast_label_share": {
+   "jev": 0.028,
+   "direct": 0.104
+  },
+  "open_answer_share": 0.368,
+  "source_share": {
+   "math": 0.114,
+   "gsm8k": 0.106,
+   "bev-decision": 0.096,
+   "proofwriter": 0.092,
+   "proc-arith": 0.049,
+   "aqua_rat": 0.044,
+   "winogrande": 0.042,
+   "numglue": 0.041,
+   "gen-date": 0.04,
+   "gen-sort": 0.034,
+   "logiqa": 0.033,
+   "gen-arith": 0.031,
+   "mawps": 0.03,
+   "gen-units": 0.028,
+   "gen-count": 0.027,
+   "hellaswag": 0.025,
+   "piqa": 0.021,
+   "boolq": 0.019,
+   "svamp": 0.019,
+   "gen-multicompare": 0.019,
+   "openbookqa": 0.015,
+   "gen-compare": 0.013,
+   "commonsenseqa": 0.012,
+   "siqa": 0.011,
+   "proc-rubric": 0.01,
+   "quartz": 0.01,
+   "arc": 0.007,
+   "proc-compare": 0.006,
+   "sciq": 0.006
+  },
+  "skill_share": {
+   "multi-step-arithmetic": 0.222,
+   "competition-math": 0.114,
+   "decision": 0.096,
+   "arithmetic": 0.082,
+   "deduction": 0.081,
+   "commonsense": 0.057,
+   "rule-application": 0.054,
+   "coreference": 0.042,
+   "recall": 0.04,
+   "date-arithmetic": 0.04,
+   "comparison": 0.038,
+   "sorting": 0.034,
+   "unit-conversion": 0.028,
+   "counting": 0.027,
+   "qualitative-relations": 0.026,
+   "lookup": 0.019
+  }
+ },
+ "after": {
+  "n": 5542,
+  "class_share": {
+   "fast": 0.333,
+   "cot": 0.372,
+   "contested": 0.295
+  },
+  "label_share": {
+   "jev": 0.234,
+   "direct": 0.358,
+   "cot": 0.407
+  },
+  "fast_label_share": {
+   "jev": 0.063,
+   "direct": 0.27
+  },
+  "open_answer_share": 0.321,
+  "source_share": {
+   "gen-date": 0.128,
+   "math": 0.101,
+   "bev-decision": 0.088,
+   "gsm8k": 0.086,
+   "proofwriter": 0.079,
+   "gen-arith": 0.066,
+   "proc-arith": 0.04,
+   "aqua_rat": 0.04,
+   "winogrande": 0.034,
+   "numglue": 0.032,
+   "logiqa": 0.03,
+   "gen-compare": 0.028,
+   "gen-sort": 0.027,
+   "mawps": 0.024,
+   "gen-count": 0.024,
+   "gen-units": 0.023,
+   "hellaswag": 0.02,
+   "piqa": 0.018,
+   "boolq": 0.016,
+   "svamp": 0.015,
+   "gen-multicompare": 0.015,
+   "openbookqa": 0.012,
+   "commonsenseqa": 0.011,
+   "siqa": 0.01,
+   "proc-rubric": 0.008,
+   "quartz": 0.007,
+   "arc": 0.006,
+   "proc-compare": 0.005,
+   "sciq": 0.005
+  },
+  "skill_share": {
+   "multi-step-arithmetic": 0.226,
+   "date-arithmetic": 0.128,
+   "competition-math": 0.101,
+   "decision": 0.088,
+   "deduction": 0.071,
+   "arithmetic": 0.065,
+   "commonsense": 0.049,
+   "comparison": 0.048,
+   "rule-application": 0.047,
+   "coreference": 0.034,
+   "recall": 0.033,
+   "sorting": 0.027,
+   "counting": 0.024,
+   "unit-conversion": 0.023,
+   "qualitative-relations": 0.02,
+   "lookup": 0.016
+  }
+ },
+ "before_first_200_prompts": {
+  "n": 200,
+  "class_share": {
+   "fast": 0.105,
+   "cot": 0.525,
+   "contested": 0.37
+  },
+  "label_share": {
+   "jev": 0.195,
+   "direct": 0.23,
+   "cot": 0.575
+  },
+  "fast_label_share": {
+   "jev": 0.015,
+   "direct": 0.09
+  },
+  "open_answer_share": 0.365,
+  "source_share": {
+   "math": 0.15,
+   "bev-decision": 0.11,
+   "gsm8k": 0.095,
+   "proofwriter": 0.075,
+   "aqua_rat": 0.055,
+   "logiqa": 0.05,
+   "gen-sort": 0.045,
+   "gen-date": 0.04,
+   "proc-arith": 0.04,
+   "gen-multicompare": 0.035,
+   "numglue": 0.035,
+   "mawps": 0.035,
+   "gen-arith": 0.03,
+   "winogrande": 0.025,
+   "siqa": 0.025,
+   "gen-units": 0.02,
+   "svamp": 0.02,
+   "boolq": 0.02,
+   "proc-rubric": 0.02,
+   "piqa": 0.02,
+   "hellaswag": 0.015,
+   "gen-compare": 0.015,
+   "arc": 0.01,
+   "commonsenseqa": 0.005,
+   "sciq": 0.005,
+   "openbookqa": 0.005
+  },
+  "skill_share": {
+   "multi-step-arithmetic": 0.21,
+   "competition-math": 0.15,
+   "decision": 0.11,
+   "arithmetic": 0.095,
+   "deduction": 0.085,
+   "rule-application": 0.06,
+   "commonsense": 0.06,
+   "comparison": 0.05,
+   "sorting": 0.045,
+   "date-arithmetic": 0.04,
+   "coreference": 0.025,
+   "recall": 0.025,
+   "unit-conversion": 0.02,
+   "lookup": 0.02,
+   "qualitative-relations": 0.005
+  }
+ },
+ "after_first_200_prompts": {
+  "n": 200,
+  "class_share": {
+   "fast": 0.305,
+   "cot": 0.415,
+   "contested": 0.28
+  },
+  "label_share": {
+   "jev": 0.175,
+   "direct": 0.38,
+   "cot": 0.445
+  },
+  "fast_label_share": {
+   "jev": 0.045,
+   "direct": 0.26
+  },
+  "open_answer_share": 0.33,
+  "source_share": {
+   "gen-date": 0.14,
+   "math": 0.13,
+   "bev-decision": 0.11,
+   "gsm8k": 0.065,
+   "proofwriter": 0.06,
+   "gen-arith": 0.055,
+   "gen-sort": 0.05,
+   "aqua_rat": 0.05,
+   "proc-arith": 0.045,
+   "logiqa": 0.035,
+   "gen-multicompare": 0.03,
+   "numglue": 0.025,
+   "mawps": 0.025,
+   "svamp": 0.025,
+   "gen-compare": 0.025,
+   "piqa": 0.025,
+   "boolq": 0.02,
+   "proc-rubric": 0.015,
+   "arc": 0.01,
+   "gen-units": 0.01,
+   "gen-count": 0.01,
+   "siqa": 0.01,
+   "commonsenseqa": 0.01,
+   "hellaswag": 0.01,
+   "sciq": 0.005,
+   "openbookqa": 0.005
+  },
+  "skill_share": {
+   "multi-step-arithmetic": 0.21,
+   "date-arithmetic": 0.14,
+   "competition-math": 0.13,
+   "decision": 0.11,
+   "arithmetic": 0.075,
+   "rule-application": 0.055,
+   "comparison": 0.055,
+   "deduction": 0.055,
+   "sorting": 0.05,
+   "commonsense": 0.045,
+   "recall": 0.03,
+   "lookup": 0.02,
+   "unit-conversion": 0.01,
+   "counting": 0.01,
+   "qualitative-relations": 0.005
+  }
+ },
+ "before_first_100_prompts": {
+  "n": 100,
+  "class_share": {
+   "fast": 0.11,
+   "cot": 0.45,
+   "contested": 0.44
+  },
+  "label_share": {
+   "jev": 0.25,
+   "direct": 0.24,
+   "cot": 0.51
+  },
+  "fast_label_share": {
+   "jev": 0.03,
+   "direct": 0.08
+  },
+  "open_answer_share": 0.35,
+  "source_share": {
+   "gsm8k": 0.14,
+   "math": 0.12,
+   "proofwriter": 0.11,
+   "bev-decision": 0.09,
+   "logiqa": 0.06,
+   "gen-date": 0.05,
+   "aqua_rat": 0.05,
+   "winogrande": 0.04,
+   "gen-multicompare": 0.04,
+   "gen-sort": 0.03,
+   "gen-arith": 0.03,
+   "gen-units": 0.03,
+   "siqa": 0.03,
+   "numglue": 0.03,
+   "mawps": 0.03,
+   "arc": 0.02,
+   "proc-arith": 0.02,
+   "boolq": 0.02,
+   "gen-compare": 0.02,
+   "hellaswag": 0.01,
+   "svamp": 0.01,
+   "commonsenseqa": 0.01,
+   "proc-rubric": 0.01
+  },
+  "skill_share": {
+   "multi-step-arithmetic": 0.24,
+   "competition-math": 0.12,
+   "deduction": 0.1,
+   "decision": 0.09,
+   "rule-application": 0.08,
+   "arithmetic": 0.07,
+   "comparison": 0.06,
+   "date-arithmetic": 0.05,
+   "coreference": 0.04,
+   "commonsense": 0.04,
+   "sorting": 0.03,
+   "recall": 0.03,
+   "unit-conversion": 0.03,
+   "lookup": 0.02
+  }
+ },
+ "after_first_100_prompts": {
+  "n": 100,
+  "class_share": {
+   "fast": 0.32,
+   "cot": 0.34,
+   "contested": 0.34
+  },
+  "label_share": {
+   "jev": 0.22,
+   "direct": 0.41,
+   "cot": 0.37
+  },
+  "fast_label_share": {
+   "jev": 0.06,
+   "direct": 0.26
+  },
+  "open_answer_share": 0.29,
+  "source_share": {
+   "gen-date": 0.17,
+   "proofwriter": 0.1,
+   "math": 0.1,
+   "bev-decision": 0.09,
+   "gsm8k": 0.08,
+   "logiqa": 0.06,
+   "gen-arith": 0.05,
+   "aqua_rat": 0.05,
+   "gen-compare": 0.04,
+   "gen-sort": 0.03,
+   "gen-multicompare": 0.03,
+   "proc-arith": 0.03,
+   "arc": 0.02,
+   "gen-units": 0.02,
+   "gen-count": 0.02,
+   "numglue": 0.02,
+   "svamp": 0.02,
+   "boolq": 0.02,
+   "mawps": 0.01,
+   "siqa": 0.01,
+   "commonsenseqa": 0.01,
+   "proc-rubric": 0.01,
+   "sciq": 0.01
+  },
+  "skill_share": {
+   "multi-step-arithmetic": 0.21,
+   "date-arithmetic": 0.17,
+   "competition-math": 0.1,
+   "rule-application": 0.09,
+   "decision": 0.09,
+   "deduction": 0.08,
+   "comparison": 0.07,
+   "arithmetic": 0.05,
+   "recall": 0.04,
+   "sorting": 0.03,
+   "unit-conversion": 0.02,
+   "counting": 0.02,
+   "lookup": 0.02,
+   "commonsense": 0.01
+  }
+ },
+ "origin_after": {
+  "old_rl": 4428,
+  "generator_new": 855,
+  "pool_unselected": 259
+ },
+ "overlap": {
+  "test": {
+   "shared_ids": 0,
+   "exact": 0,
+   "near": 0
+  },
+  "ood": {
+   "shared_ids": 0,
+   "exact": 0,
+   "near": 0
+  },
+  "ood_hard": {
+   "shared_ids": 0,
+   "exact": 0,
+   "near": 0
+  },
+  "test_v4": {
+   "shared_ids": 0,
+   "exact": 0,
+   "near": 0
+  },
+  "ood_v4": {
+   "shared_ids": 0,
+   "exact": 0,
+   "near": 0
+  },
+  "val_v4": {
+   "shared_ids": 0,
+   "exact": 0,
+   "near": 0
+  },
+  "val": {
+   "shared_ids": 0,
+   "exact": 0,
+   "near": 0
+  },
+  "sft": {
+   "shared_ids": 0,
+   "exact": 7,
+   "near": 3
+  }
+ },
+ "near_duplicates_within_sft_plus_rl": 0,
+ "near_duplicate_examples": [],
+ "probe": {
+  "original_pool": {
+   "jev": {
+    "n": 404,
+    "auroc": 0.6771,
+    "brier": 0.2118,
+    "ece": 0.1921
+   },
+   "direct": {
+    "n": 543,
+    "auroc": 0.7429,
+    "brier": 0.2186,
+    "ece": 0.1899
+   },
+   "cot": {
+    "n": 543,
+    "auroc": 0.7404,
+    "brier": 0.0926,
+    "ece": 0.0961
+   },
+   "router_utility": {
+    "probe": 0.8385,
+    "oracle": 0.8841
+   }
+  },
+  "r3_pool": {
+   "jev": {
+    "n": 404,
+    "auroc": 0.6752,
+    "brier": 0.2096,
+    "ece": 0.1864
+   },
+   "direct": {
+    "n": 543,
+    "auroc": 0.7309,
+    "brier": 0.2147,
+    "ece": 0.1673
+   },
+   "cot": {
+    "n": 543,
+    "auroc": 0.7378,
+    "brier": 0.0963,
+    "ece": 0.1138
+   },
+   "router_utility": {
+    "probe": 0.831,
+    "oracle": 0.8841
+   }
+  },
+  "original_reproduces_rl_4B_max_abs_diff": 0.0,
+  "rl_argmax_share_before": {
+   "jev": 0.102,
+   "direct": 0.059,
+   "cot": 0.839
+  },
+  "rl_argmax_share_after": {
+   "cot": 0.741,
+   "direct": 0.162,
+   "jev": 0.097
+  }
+ },
+ "sha256": "e5bad4898531eded2536016ed58d6a43e0882aef056d2c242ce4302e0e75e74b"
+}

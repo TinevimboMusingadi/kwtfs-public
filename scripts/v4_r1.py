@@ -20,6 +20,11 @@ Protocol (docs/v4-results.md, "Stopping step chosen on validation"):
     separate them, and the same rule is applied on val_v4 + v3 val (the largest clean
     held-out set); that choice is then final.
 Statistics as in scripts/v3_results.py and scripts/v4_steps.py.
+
+R3 (4B with a fast-heavy RL pool) uses the same rule on its own checkpoints:
+    python scripts/v4_r1.py select --size 4B --steps 5 10 15 20 25 30 40 50 --stand-in '{}' ...
+--steps replaces the candidate steps and --stand-in (JSON {"<arm>-s<seed>-at<step>": step})
+replaces the R1 stand-ins.
 """
 
 import argparse
@@ -64,6 +69,18 @@ def collect(runs, split, items):
     if key and "auto" in ctl:
       out[key] = ctl["auto"]
   return out
+
+
+def set_protocol(steps=None, stand_in=None, size=None):
+  """Override the candidate steps and the stand-ins (R3); R1 defaults otherwise."""
+  global STEPS, STAND_IN  # pylint: disable=global-statement
+  if steps:
+    STEPS = tuple(steps)
+  if stand_in is not None:
+    STAND_IN = {}
+    for name, use in json.loads(stand_in).items():
+      arm, seed, step = parse(name)
+      STAND_IN[(size, arm, seed, step)] = int(use)
 
 
 def models_at(size, arm, step):
@@ -189,7 +206,10 @@ def main():
   ap.add_argument("--select")
   ap.add_argument("--out", required=True)
   ap.add_argument("--splits", nargs="+", default=["test", "ood", "ood_hard", "test_v4", "ood_v4"])
+  ap.add_argument("--steps", nargs="+", type=int, help="candidate steps (default: R1's)")
+  ap.add_argument("--stand-in", help='JSON {"<arm>-s<seed>-at<step>": committed step} (default: R1\'s)')
   args = ap.parse_args()
+  set_protocol(args.steps, args.stand_in, args.size)
   items = {}
   with open(args.items, encoding="utf-8") as handle:
     for line in handle:

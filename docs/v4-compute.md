@@ -2,7 +2,7 @@
 
 Spend on GCP project tpu-builder1 for the v4 corpus and training work started from this repo, spot prices.
 Only runs named `v4-*` in `gs://tpu-builder1-kwtfs/v4/tpu` (1.7B and 4B), `.../v4/tpu8b` and `.../v4/tpu8b2` (8B), and `.../v4/eval`, `.../v4/eval8b`, `.../v4/eval8b2` and `.../v4/eval8b3` (evaluation) are counted, plus `v4a-*` / `v4a2-*` in `.../v4/evalA` and `.../v4/evalA2` (follow-up A) and `v4*` runs in `.../v4/probeC` (follow-up C: runs `v4c-*` and `v4-rl-4b-e3bh-*`, TPU label `v4c`), and `v4r1-*` in `.../v4/r1` and `v4r1b-*` in `.../v4/r1b` (R1, stopping step chosen on validation; TPU labels `v4r1`, `v4r1b`),
-so TPU work by other sessions is never included. Refresh the TPU rows with `scripts/v4_compute.sh`.
+and `v4r3-*` in `.../v4/r3` (R3, 4B with a fast-heavy RL pool; TPU label `v4r3`), so TPU work by other sessions is never included. Refresh the TPU rows with `scripts/v4_compute.sh`.
 
 Budget for all of v4: $500 GCP, $40 Gemini.
 
@@ -31,7 +31,14 @@ Budget for all of v4: $500 GCP, $40 Gemini.
 | R1: test, 8B at step 25 (10 one-adapter jobs `v4r1b-test-*`, `kwtfs-orch-r1bt`) | spot v6e-1 | 4.06 | scripts/v4_compute.sh (v4/r1b) |
 | R1: orchestrators `kwtfs-orch-r1`, `-r1t`, `-r1b`, `-r1bt` (13.3 h in all) | GCE e2-small | 0.22 | $0.40/day |
 | **R1 total** (caps: $12 for v4/r1, of which 4.14 used plus 0.06 orchestrators; $18 for v4/r1b, of which 12.10 used plus 0.16 orchestrators; the watchdog estimates, sampled every 10 minutes, were $4.94 and $8.25) | | **about 16.5 of the $30 cap** | |
-| **Total, v4 corpus + training + evaluation + follow-ups A, B and C and R1** | | **about 97.5 of the $500 budget** (main study about 61; follow-up A 4.0, B 8.5, C 6.9, R1 16.5, orchestrators under 0.3) | |
+| Total before R3: v4 corpus + training + evaluation + follow-ups A, B and C and R1 | | about 97.5 (main study about 61; follow-up A 4.0, B 8.5, C 6.9, R1 16.5, orchestrators under 0.3) | |
+| R3 (2026-12-14/15): 4B profiles of 5,150 new generator items (run `r3-4b`, VM `kwtfs-r3-profile-l4`, 06:31-07:32 UTC) | spot L4 (g2-standard-8) | about 0.3 | 1.0 h x assumed $0.30/h |
+| R3: GRPO, 4B E2 and E3b, seeds 0-4, 50 steps on the fast-heavy pool (`v4r3-rl-*`, orchestrators `kwtfs-orch-r3` and `-r3b`; includes about 3.4 for attempts preempted or stopped by the first $10.5 cap before their first checkpoint) | spot v5litepod-4 | 11.70 | scripts/v4_compute.sh (v4/r3, ledger merged into v4/r3/train_ledger_all) |
+| R3: validation, 80 checkpoints + SFT on val_v4 and v3 val (`v4r3-val-*`, `kwtfs-orch-r3v`) | spot v5litepod-1 | 2.66 | scripts/v4_compute.sh (v4/r3, ledger v4/r3/val_ledger) |
+| R3: test at the chosen steps, 10 adapters + SFT (`v4r3-test-*`, `kwtfs-orch-r3t`) | spot v5litepod-1 | 2.47 | scripts/v4_compute.sh (v4/r3) |
+| R3: orchestrators `kwtfs-orch-r3`, `-r3b`, `-r3v`, `-r3t` (about 10.7 h in all) | GCE e2-small | 0.18 | $0.40/day |
+| **R3 total** (TPU cap raised from $15 to $22 on the watchdog estimate after the first stop; watchdog estimates $10.75 + $4.16 + $3.47 + $3.38 = $21.76) | | **about 17.3** | |
+| **Total, v4 corpus + training + evaluation + follow-ups A, B and C, R1 and R3** | | **about 114.8 of the $500 budget** (main study about 61; follow-up A 4.0, B 8.5, C 6.9, R1 16.5, R3 17.3, orchestrators under 0.5) | |
 
 Caps in force: orchestrator (A, finished) stopped at an estimated $80, (B, 8B) at $40, eval at $30, follow-up B training (kwtfs-orch-8b2) at $40 and its eval rerun (kwtfs-orch-eval8b3) at $10, follow-up A at $8 (kwtfs-orch-a) and $2 (kwtfs-orch-a2), follow-up C at $18 (kwtfs-orch-c), R1 at $12 (kwtfs-orch-r1, then $8 for kwtfs-orch-r1t) and $18 (kwtfs-orch-r1b, then $12 for kwtfs-orch-r1bt), using the watchdog's conservative
 rates ($0.52 per v5e chip-hour, $0.66 per v6e chip-hour); real spot rates are $0.359 and $0.584.
@@ -41,3 +48,5 @@ Note: two orchestrators shared the 8B bucket, and the later one overwrote the ea
 Follow-up B used its own prefixes and labels (v4/tpu8b2 with label v48b2, v4/eval8b3 with label v4e8b3), so its ledgers do not overlap the earlier ones. The failed eval in v4/eval8b2 was started by the tpu8b2 orchestrator, so `scripts/v4_compute.sh` reads its ledger from there.
 
 R1 used its own prefixes and labels (v4/r1 with label v4r1, v4/r1b with label v4r1b), with one orchestrator per bucket at a time. Each bucket had a second orchestrator for its test stage after the first had deleted itself. Before each started, the first one's ledger mirror was copied to `<bucket>/val_ledger`, because a new orchestrator overwrites the mirror. `scripts/v4_compute.sh` reads both. Its figures count each VM segment from GUARD_OK to its end, preempted segments included, so they are higher than the watchdog's 10-minute samples, which miss short-lived VMs.
+
+R3 used its own prefix and label (v4/r3, label v4r3), with one orchestrator at a time. The first training orchestrator stopped at its $10.5 cap with six of ten runs done. The coordinator raised the R3 total to $22 on the watchdog estimate. The other four runs then finished on `kwtfs-orch-r3b`, followed by validation (`-r3v`, cap $3.9) and test (`-r3t`, cap $3.6). Each later orchestrator overwrites the ledger mirror, so before each one started the mirror was copied: to `v4/r3/train_ledger` and `train_ledger_b` (merged into `train_ledger_all`), and to `val_ledger`. The L4 profiling VM wrote its chunks and console log under `v4/r3/v4/profiles/r3-4b/`.
