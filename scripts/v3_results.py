@@ -78,6 +78,24 @@ def perm_test(a, b):
   return round(sum(d >= obs - 1e-12 for d in diffs) / len(diffs), 4)
 
 
+def compare(arms, per, data, a_arm, b_arm):
+  """a_arm - b_arm: seed-mean difference, exact permutation p over seeds, paired bootstrap."""
+  if a_arm not in arms or b_arm not in arms:
+    return {}
+  a = [per[n]["auto"]["acc"] for n in arms[a_arm]]
+  b = [per[n]["auto"]["acc"] for n in arms[b_arm]]
+  comp = {f"{a_arm}_minus_{b_arm}_acc_seedmean": round(st.mean(a) - st.mean(b), 4),
+          "perm_p_one_sided": perm_test(a, b) if len(a) > 1 and len(b) > 1 else None}
+  ids = sorted(set.intersection(*(set(data[n]["auto"]) for n in arms[a_arm] + arms[b_arm])))
+  mean_ok = lambda names: np.mean([[data[n]["auto"][i][0] for i in ids] for n in names], axis=0)
+  mean_u = lambda names: np.mean([[data[n]["auto"][i][0] - LAM * data[n]["auto"][i][1] for i in ids]
+                                  for n in names], axis=0)
+  comp["paired_acc"] = [round(x, 4) for x in report.boot_diff(mean_ok(arms[a_arm]), mean_ok(arms[b_arm]))]
+  comp["paired_utility"] = [round(x, 4) for x in report.boot_diff(mean_u(arms[a_arm]), mean_u(arms[b_arm]))]
+  comp["n_items"] = len(ids)
+  return comp
+
+
 def main():
   ap = argparse.ArgumentParser()
   ap.add_argument("--runs", nargs="+", required=True)
@@ -85,6 +103,8 @@ def main():
   ap.add_argument("--out", required=True)
   ap.add_argument("--splits", nargs="+", default=["test", "ood", "ood_hard"],
                   help="v4 adds test_v4 and ood_v4")
+  ap.add_argument("--compare", nargs="*", default=[],
+                  help="extra arm pairs a:b (a - b, one-sided a > b), e.g. e3bh:e2")
   args = ap.parse_args()
   items = {}
   with open(args.items, encoding="utf-8") as handle:
@@ -109,28 +129,20 @@ def main():
                     "acc_min": min(accs), "acc_max": max(accs), "tokens_mean": round(st.mean(toks), 2),
                     "cot_acc_mean": (round(st.mean(cots), 4) if (cots := [per[n]["cot"]["acc"] for n in names
                                                                        if "cot" in per[n]]) else None)}
-    comp = {}
-    if "e3b" in arms and "e2" in arms:
-      a = [per[n]["auto"]["acc"] for n in arms["e3b"]]
-      b = [per[n]["auto"]["acc"] for n in arms["e2"]]
-      comp["e3b_minus_e2_acc_seedmean"] = round(st.mean(a) - st.mean(b), 4)
-      comp["perm_p_one_sided"] = perm_test(a, b) if len(a) > 1 and len(b) > 1 else None
-      ids = sorted(set.intersection(*(set(data[n]["auto"]) for n in arms["e3b"] + arms["e2"])))
-      mean_ok = lambda names: np.mean([[data[n]["auto"][i][0] for i in ids] for n in names], axis=0)
-      mean_u = lambda names: np.mean([[data[n]["auto"][i][0] - LAM * data[n]["auto"][i][1] for i in ids]
-                                      for n in names], axis=0)
-      comp["paired_acc"] = [round(x, 4) for x in report.boot_diff(mean_ok(arms["e3b"]), mean_ok(arms["e2"]))]
-      comp["paired_utility"] = [round(x, 4) for x in report.boot_diff(mean_u(arms["e3b"]), mean_u(arms["e2"]))]
-      comp["n_items"] = len(ids)
+    comp = compare(arms, per, data, "e3b", "e2")
     res[split] = {"per_model": per, "per_arm": seeds, "e3b_vs_e2": comp}
+    for pair in args.compare:
+      a_arm, b_arm = pair.split(":")
+      res[split][f"{a_arm}_vs_{b_arm}"] = compare(arms, per, data, a_arm, b_arm)
   pathlib.Path(args.out).write_text(json.dumps(res, indent=1))
   for split, r in res.items():
     print(f"\n== {split}")
     for arm, s in sorted(r["per_arm"].items()):
       print(f"  {arm:5s} auto acc {s['acc_mean']:.3f} sd {s['acc_sd']} [{s['acc_min']:.3f}-{s['acc_max']:.3f}] "
             f"tokens {s['tokens_mean']:.1f} | forced cot {s['cot_acc_mean']}  ({len(s['models'])} models)")
-    if r["e3b_vs_e2"]:
-      print(f"  E3b-E2: {r['e3b_vs_e2']}")
+    for key, comp in r.items():
+      if "_vs_" in key and comp:
+        print(f"  {key}: {comp}")
 
 
 if __name__ == "__main__":

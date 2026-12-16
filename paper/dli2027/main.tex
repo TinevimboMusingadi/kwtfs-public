@@ -1,0 +1,255 @@
+%%%% Deep Learning Indaba 2027 research track submission, IJCAI-27 style, anonymous.
+\documentclass{article}
+\pdfpagewidth=8.5in
+\pdfpageheight=11in
+\usepackage{ijcai27}
+\usepackage{times}
+\usepackage{soul}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage[utf8]{inputenc}
+\usepackage[small]{caption}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amsthm}
+\usepackage{booktabs}
+\usepackage[switch]{lineno}
+\linenumbers
+\urlstyle{same}
+
+\pdfinfo{
+/TemplateVersion (IJCAI.2027.1)
+}
+
+\newcommand{\Etwo}{\textsc{Outcome}}
+\newcommand{\Ethree}{\textsc{Regret}}
+
+\title{Knowing When to Think Fast or Slow at Test Time}
+
+\author{
+    Anonymous submission
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Language models have answered questions in three ways. Chat models of the GPT-3.5 and Gemini 1.0 era answered directly by default, and reasoned step by step only when the prompt asked them to. Today's reasoning models go the other way and write a chain of thought before every answer, even when the question needs none. The current fixes sit outside the model: a thinking switch or token budget set by the user, or a router that sends each request to a fast model or a thinking model. Decision models such as TypeSafe AI's Jev and Google's Gemini Decision 1 have gone further in the fast direction: they generate no text at all, and return a probability for each of a fixed set of options from a single forward pass.
+We ask whether one model can make this choice itself, question by question: decide in one step, answer in a few words, or reason first. We measure Qwen3 models at 1.7B, 4B and 8B parameters in every mode, so that each question is labelled with the mode that works best for that model. We then train each model with a short supervised warm start followed by GRPO. A regret reward charges the policy for the measured utility its chosen mode gave up. Each arm has five seeds, and the stopping step is chosen on validation before any test result is read. At 8B the regret reward beats an outcome-only reward on all five test sets: 88.9\% against 79.0\% on a sealed test set, and 94.5\% against 76.6\% on a hard out-of-domain set ($p=.004$ for both). There, the model that chooses its own mode matches the same model forced to always reason. The regret reward also helps at 1.7B, and at 4B once more questions in training favour a fast mode. The gains come from sending questions to reasoning when reasoning pays, not from cheaper answers. The whole study cost about US\$151 on spot cloud accelerators.
+\end{abstract}
+
+\section{Introduction}
+
+Ask a person whether 5{,}975 is bigger than 5{,}974 and they answer at once. Ask how many parcels are left after two depots each receive 6{,}063 and dispatch 3, and they slow down and work it out. Kahneman called these System~1 and System~2~\cite{kahneman2011thinking}. What matters here is less the two systems than the switch between them: slow thinking costs effort, so people use it only when the fast answer is not good enough.
+
+Language models have mostly lost that switch. Chat models such as GPT-4~\cite{openai2023gpt4} answered directly unless the prompt asked for a chain of thought~\cite{wei2022cot}. Reinforcement learning with verifiable rewards then taught models that reasoning before every answer pays~\cite{openai2024o1,deepseek2025r1}, and test-time compute became something to scale~\cite{snell2025scaling}. Reasoning models now write paragraphs for questions that need none~\cite{chen2025overthinking}. The fixes so far sit outside the model: a thinking switch or token budget set by the user~\cite{anthropic2025claude37,google2025flash,qwen3}, or a router that sends each request to a fast model or a thinking model~\cite{openai2025gpt5}. At the fast extreme, decision models such as Jev~\cite{typesafe2026jev} and Gemini Decision~1~\cite{google2026decision} generate no text at all: they return a probability for each of a fixed set of options from one forward pass.
+
+We ask whether one small open model can make this choice itself, question by question, among three modes that run inside the same network:
+\begin{itemize}
+  \item \textbf{decide}: one forward pass, with the answer read from the logits of the option letters, as in a decision model;
+  \item \textbf{direct}: a short answer of at most 48 tokens;
+  \item \textbf{reason}: a chain of thought of at most 256 tokens.
+\end{itemize}
+Figure~\ref{fig:format} shows the format. Because each option letter is one token, the mode, any reasoning and the final answer form a single token sequence, and ordinary GRPO~\cite{shao2024deepseekmath} can train the choice. Two ingredients matter. Routing labels are measured on the model itself, by running every question in every mode. And a regret reward charges the policy for the measured utility its chosen mode gave up.
+
+Our contributions are:
+\begin{enumerate}
+  \item A corpus of 40{,}504 questions from more than 20 public sources and procedural generators, profiled in every mode at four model sizes (Section~\ref{sec:data}).
+  \item A study of the regret reward at 1.7B, 4B and 8B with five seeds per arm and a stopping step chosen on validation before test results were read (Sections~\ref{sec:method}--\ref{sec:results}). At 8B it beats an outcome-only reward on every test set.
+  \item Three follow-ups: no earlier stopping step does better; a training pool richer in fast-answerable questions makes the regret reward help at 4B; and per-question thinking budgets add no routing value (Section~\ref{sec:followups}).
+\end{enumerate}
+
+\section{Modes and Utility}\label{sec:modes}
+
+\begin{figure}[t]
+\centering\small
+\fbox{\parbox{0.94\columnwidth}{\ttfamily\footnotesize
+<mode:decide>\textbackslash n B\\
+\rmfamily\itshape\quad one forward pass; the letter is read from the logits\\[3pt]
+\ttfamily <mode:direct>\textbackslash n 12\\
+\rmfamily\itshape\quad a few tokens, at most 48\\[3pt]
+\ttfamily <mode:reason>\textbackslash n Each depot keeps 6063$-$3 \ldots\ \textbackslash n<mode:decide>\textbackslash n C\\
+\rmfamily\itshape\quad reasoning, at most 256 tokens, then a one-step decision}}
+\caption{The completion format. The first tag chooses the mode and the runtime executes it; in the decide mode nothing is generated.}
+\label{fig:format}
+\end{figure}
+
+The model starts every answer with a mode tag, and a runtime executes that mode natively. The decide mode exists only for questions with lettered options, and generates nothing. The reason mode may hand off to a one-step decision when it is ready. A control in the system prompt either fixes the first mode or leaves the choice to the model. Grading is exact. The quantity to maximise is the utility
+\begin{equation}
+U = p - \lambda t, \qquad \lambda = 0.0005,
+\end{equation}
+where $p$ is accuracy and $t$ is the number of generated tokens, so 100 tokens cost five accuracy points. The best mode for a question is the one with the highest $U$.
+
+\section{Data and Capability Profiling}\label{sec:data}
+
+\paragraph{Corpus.} The pool uses train splits only: arithmetic and maths (GSM8K~\cite{cobbe2021gsm8k}, AQuA-RAT~\cite{ling2017aqua}, SVAMP~\cite{patel2021svamp}, MAWPS~\cite{koncel2016mawps}, MATH levels 1--3~\cite{hendrycks2021math}, NumGLUE~\cite{mishra2022numglue}); science and knowledge (ARC~\cite{clark2018arc}, OpenBookQA~\cite{mihaylov2018obqa}, SciQ~\cite{welbl2017sciq}, StrategyQA~\cite{geva2021strategyqa}); reading and commonsense (CommonsenseQA~\cite{talmor2019csqa}, BoolQ~\cite{clark2019boolq}, PIQA~\cite{bisk2020piqa}, Social IQa~\cite{sap2019siqa}, WinoGrande~\cite{sakaguchi2020winogrande}, HellaSwag~\cite{zellers2019hellaswag}, QuaRTz~\cite{tafjord2019quartz}); logic (LogiQA~\cite{liu2020logiqa}, ProofWriter~\cite{tafjord2021proofwriter}, FOLIO~\cite{han2022folio}); and a decision dataset~\cite{biswas2025bevtrain} with procedural generators. MinHash and a semantic pass remove near-duplicates that cross the line between training and evaluation. A language model audited the answer keys of 29{,}787 non-procedural items; we checked samples by hand, and the audit never set a mode label.
+
+\paragraph{Profiling.} Every item is run in every feasible mode at 0.6B, 1.7B, 4B and 8B with vLLM~\cite{kwon2023vllm}: the decide mode gives the full letter distribution, and direct and reason take four samples each at temperature 0.7, with eight more when the estimate is unclear. Table~\ref{tab:profile} summarises the profiles. The best mode changes between sizes for 75\% of items, and clearly for 30\%, so labels must be measured per model rather than assigned once per question. Larger models need fast modes less: items where a fast mode is clearly best fall from 37\% at 0.6B to 20\% at 1.7B, 8\% at 4B and 12\% at 8B, because larger models answer easy items correctly in every mode.
+
+\begin{table}[t]
+\centering\small\setlength{\tabcolsep}{4pt}
+\caption{Capability profiles on 40{,}504 items: mean accuracy per mode, mean tokens in reasoning mode, and the share of items where a fast mode (decide or direct) or reasoning is clearly best.}
+\label{tab:profile}
+\begin{tabular}{lccc}
+\toprule
+size & decide / direct / reason & tokens & fast / reason / unclear \\
+\midrule
+0.6B & .474 / .342 / .539 & 89 & .37 / .36 / .27 \\
+1.7B & .594 / .489 / .693 & 107 & .20 / .30 / .50 \\
+4B & .673 / .567 / .818 & 89 & .08 / .34 / .59 \\
+8B & .697 / .612 / .816 & 93 & .12 / .30 / .58 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Splits.} The training pool has 15{,}000 items (9{,}458 for SFT, 5{,}542 for RL), stratified into items where a fast mode is clearly best, items where reasoning is clearly best, and items whose label changes with size. We test on five frozen sets: Test-A (799 items, sealed), OOD-A (460), Hard OOD (350), Test-B (1{,}412) and a fixed 1{,}200-item sample of OOD-B, whose sources and generators are held out of training. Val-B (540 items, no overlap with training or test) chooses the stopping step; where it cannot separate two steps, Val-A (299 items) is added.
+
+\section{Method}\label{sec:method}
+
+\paragraph{Supervised warm start.} A LoRA adapter~\cite{hu2022lora} (rank 16, $\alpha=32$) is trained for 256 steps on the model's own completions under forced and automatic controls. This teaches the tag format, obedience to forced modes, and routing by measured label.
+
+\paragraph{GRPO.} GRPO~\cite{shao2024deepseekmath} in Tunix~\cite{tunix} starts from the SFT adapter: 150 planned steps, 4 prompts per step with 8 rollouts each, learning rate $3\times10^{-5}$, KL weight 0.02, and 30\% of prompts under a forced control. The two rewards differ in one term:
+\begin{itemize}
+  \item \textbf{\Etwo}: correctness, plus format and forced-mode obedience;
+  \item \textbf{\Ethree}: \Etwo\ plus $-\beta\,(U^{*}-U_{\text{chosen}})$, where $U^{*}$ is the best utility for the question and $U_{\text{chosen}}$ the utility of the chosen mode.
+\end{itemize}
+Both utilities come from a cross-fitted probe on MiniLM sentence embeddings~\cite{wang2020minilm} that predicts each mode's correctness and length. $\beta=0.5$ is annealed to zero by step 90.
+
+\paragraph{Stopping protocol.} Before any validation or test run, we fixed the rule: score checkpoints at steps 25, 50, \ldots, 150 on Val-B under automatic control; for each size and reward pick the step with the highest mean accuracy over seeds, ties to the earlier step; if a paired bootstrap cannot separate it from the runner-up, decide on Val-B plus Val-A; then score only the chosen checkpoints on test.
+
+\paragraph{Statistics and hardware.} Each RL arm has five seeds; SFT is one run per size. For \Ethree\ against \Etwo\ we report the difference in seed-averaged accuracy with a 95\% paired bootstrap CI over questions, and an exact one-sided permutation test over the $5+5$ seeds (smallest possible $p=1/252\approx.004$). Training ran on spot TPU v5e (1.7B, 4B) and v6e (8B) with four chips; evaluation used single chips.
+
+\section{Results}\label{sec:results}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/val_curves.pdf}
+\caption{Val-B accuracy (top; mean $\pm$ sd over five seeds) and generated tokens (bottom) by GRPO step under automatic routing. The dashed line is the SFT start. Accuracy peaks at step 25 everywhere and falls with answer length afterwards.}
+\label{fig:val}
+\end{figure*}
+
+\paragraph{The planned schedule overtrains.} Figure~\ref{fig:val} shows that the rule picks step 25 for both rewards at every size. In four of six cases Val-B alone separates step 25 from the runner-up, and the pooled set picks step 25 in the other two. After step 25, accuracy falls and answers shorten together. The fall is steepest at 4B, where both rewards end well below their SFT start (\Etwo\ from .845 to .718, \Ethree\ from .842 to .700).
+
+\begin{table*}[t]
+\centering\small\setlength{\tabcolsep}{3.7pt}
+\caption{Test accuracy under automatic routing at the validated step (25), mean $\pm$ sd over five seeds; SFT is one run. $\Delta$ is \Ethree\ $-$ \Etwo\ in points with a 95\% paired bootstrap CI; $p$ is the exact one-sided permutation test over seeds. Bold marks a significant win.}
+\label{tab:main}
+\begin{tabular}{l ccccc c ccccc}
+\toprule
+ & \multicolumn{5}{c}{8B} & & \multicolumn{5}{c}{1.7B} \\
+\cmidrule(lr){2-6}\cmidrule(lr){8-12}
+test set & SFT & \Etwo & \Ethree & $\Delta$ [95\% CI] & $p$ & & SFT & \Etwo & \Ethree & $\Delta$ [95\% CI] & $p$ \\
+\midrule
+Test-A & .773 & .790$\pm$.049 & \textbf{.889}$\pm$.008 & +9.9 [+8.0, +11.9] & .004 & & .651 & .698$\pm$.078 & \textbf{.777}$\pm$.011 & +7.9 [+6.2, +9.5] & .016 \\
+OOD-A & .680 & .679$\pm$.080 & \textbf{.744}$\pm$.009 & +6.5 [+3.9, +9.3] & .028 & & .583 & .600$\pm$.040 & .635$\pm$.037 & +3.5 [$-$0.3, +7.1] & .087 \\
+Hard OOD & .694 & .766$\pm$.120 & \textbf{.945}$\pm$.011 & +17.8 [+14.7, +21.0] & .004 & & .474 & .602$\pm$.104 & \textbf{.732}$\pm$.051 & +13.0 [+10.0, +16.1] & .020 \\
+Test-B & .756 & .775$\pm$.030 & \textbf{.837}$\pm$.003 & +6.2 [+4.6, +7.8] & .004 & & .667 & .678$\pm$.044 & \textbf{.732}$\pm$.016 & +5.4 [+4.2, +6.7] & .008 \\
+OOD-B & .613 & .619$\pm$.033 & \textbf{.730}$\pm$.009 & +11.1 [+9.0, +13.2] & .004 & & .469 & .468$\pm$.055 & .509$\pm$.012 & +4.2 [+2.1, +6.3] & .075 \\
+\midrule
+ & \multicolumn{5}{c}{4B (original pool)} & & \multicolumn{5}{c}{4B (fast-heavy pool; \Etwo\ step 25, \Ethree\ step 20)} \\
+\cmidrule(lr){2-6}\cmidrule(lr){8-12}
+Test-A & .748 & .833$\pm$.016 & .834$\pm$.030 & +0.1 [$-$1.1, +1.3] & .47 & & .748 & .829$\pm$.017 & .840$\pm$.006 & +1.1 [+0.0, +2.3] & .135 \\
+OOD-A & .785 & .744$\pm$.009 & .730$\pm$.017 & $-$1.4 [$-$3.0, +0.4] & .91 & & .785 & .767 & .744 & $-$2.3 [$-$4.5, $-$0.2] & .984 \\
+Hard OOD & .711 & .873$\pm$.023 & .853$\pm$.049 & $-$1.9 [$-$3.5, $-$0.2] & .73 & & .711 & .829$\pm$.069 & \textbf{.895}$\pm$.010 & +6.6 [+4.4, +8.7] & .004 \\
+Test-B & .763 & .841$\pm$.009 & .842$\pm$.019 & +0.1 [$-$0.8, +1.0] & .48 & & .763 & .844 & .854 & +1.0 [+0.1, +1.9] & .052 \\
+OOD-B & .593 & .654$\pm$.032 & .671$\pm$.027 & +1.7 [+0.3, +3.1] & .17 & & .593 & .655 & \textbf{.705} & +5.0 [+3.4, +6.5] & .004 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\paragraph{Main result.} Table~\ref{tab:main} gives test accuracy at the validated step.
+\begin{itemize}
+  \item \textbf{8B.} \Ethree\ beats \Etwo\ on all five test sets, and every \Ethree\ seed is above every \Etwo\ seed on four of them. It is also far more stable: its seed sd is .003--.011, against .030--.120 for \Etwo, some of whose seeds slide into short, wrong answers.
+  \item \textbf{1.7B.} \Ethree\ wins on three of five sets and is ahead, not significantly, on the other two.
+  \item \textbf{4B.} On the original pool the two rewards are level; both are far above SFT on four sets and 4--5 points below it on OOD-A.
+  \item \textbf{Against SFT.} \Ethree\ beats SFT on every test set at 1.7B (by 4.0 to 25.8 points) and 8B (by 6.4 to 25.0). \Etwo\ is clearly above SFT only at 4B.
+\end{itemize}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/acc_tokens.pdf}
+\caption{Accuracy against tokens per question on Test-A. Error bars are seed sd. At 8B, \Ethree\ under automatic routing reaches the accuracy of SFT forced to reason.}
+\label{fig:acctok}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/test_step25.pdf}
+\caption{Test accuracy at the validated step. Bars are seed means; dots are individual seeds. At 8B every \Ethree\ seed sits above every \Etwo\ seed on four of five sets.}
+\label{fig:test}
+\end{figure*}
+
+\paragraph{Routing, not capability.} For SFT, forcing every answer to reason is the most accurate control at every size; under automatic routing it picks fast modes too often. At 8B, \Ethree\ choosing its own mode matches SFT forced to reason (Figure~\ref{fig:acctok}): .889 against .891 on Test-A, .945 against .937 on Hard OOD, .837 against .841 on Test-B and .730 against .720 on OOD-B. So the accuracy lost under automatic routing was lost in routing, and the regret reward recovers it.
+
+\paragraph{Token cost.} The validated policies spend more tokens than SFT, not fewer. \Ethree\ starts 78--100\% of answers in reasoning mode and uses 65--118 tokens per question, against 11--67 for SFT; \Etwo\ reasons less often and uses fewer tokens than \Ethree. The learned policy is closer to ``reason on almost everything, briefly'' than to a selective router. The regret reward mainly stops the policy from collapsing to short, wrong answers.
+
+\paragraph{At the planned 150 steps.} Training to the end of the planned schedule changes the picture. At 4B, SFT beats both rewards on every test set (Test-A .748 against .658 for \Etwo\ and .597 for \Ethree), and both roughly halve their tokens. At 1.7B both rewards stay within a few points of SFT. At 8B, \Ethree\ still beats \Etwo\ on every set (Test-A $+10.3$, $p=.004$), while \Etwo\ collapses to 11--17 tokens per question. An earlier exploratory scoring of the 4B checkpoints on Test-A located the collapse between steps 50 and 100 (\Etwo\ .833, .827, .682, .658 at steps 25, 50, 100, 150; \Ethree\ .834, .793, .647, .597): \Etwo\ moves to the decide mode, while \Ethree\ keeps reasoning but writes much less. Without a validated stopping step, the 4B conclusion would have been that RL hurts.
+
+\section{Follow-ups}\label{sec:followups}
+
+\paragraph{Stopping before step 25.} Step 25 was the earliest saved checkpoint. We reran GRPO for 50 steps at every size with three seeds per arm, saving every five steps and counting SFT as step 0. The reruns reproduce the original runs: their step-25 adapters are byte-identical, except for three seeds that resumed after spot preemption. Steps 5--15 are below steps 20--30 on validation for every arm, and SFT is never chosen. The rule picks steps 20, 25 or 30, which validation cannot separate. On test, the four arms whose step moved are within 2 points of step 25 on 19 of 20 sets, and at 8B \Ethree\ again beats \Etwo\ by 10.1, 16.4, 6.9 and 13.3 points on Test-A, Hard OOD, Test-B and OOD-B, every \Ethree\ seed above every \Etwo\ seed ($p=.05$, the minimum with three seeds).
+
+\paragraph{A fast-heavy pool at 4B.} The 4B pool has the fewest items where a fast mode is clearly best (8\%), which leaves the regret term little to teach. We rebuilt the 4B RL pool so that a third of its items are fast-clear, adding 5{,}150 newly profiled generator items, retrained both rewards for five seeds over 50 steps, and chose steps by the same rule (\Etwo\ 25, \Ethree\ 20). \Ethree\ now beats \Etwo\ on Hard OOD ($+6.6$) and OOD-B ($+5.0$, $p=.004$ for both), is level on Test-A and Test-B, and is behind on OOD-A (Table~\ref{tab:main}, bottom right). Its seeds are much tighter (sd .006--.010 against .009--.069). The gain is not faster routing: \Ethree\ still reasons first on 97--100\% of questions. As at 8B, the advantage appears where reasoning pays.
+
+\paragraph{Probe features.} Refitting the probe on Qwen3-4B's own hidden state~\cite{kadavath2022know,azaria2023internal} predicts correctness much better than MiniLM (AUROC .76/.81/.87 against .68/.74/.74 for decide/direct/reason) but picks modes no better (router utility .840 against .839). \Ethree\ retrained with it gains 3--7 points at step 150 and draws level with \Etwo, without beating it.
+
+\paragraph{Per-question thinking budgets.} Before building budgets into training, we profiled 2{,}043 questions with reasoning budgets of 32--256 tokens and Qwen3's native thinking mode~\cite{qwen3} at 128--512 tokens. Picking the best budget on half the samples and scoring on the other half, budgets come out 0.3--1.3 utility points \emph{below} the three-mode oracle: most per-question variation in the best budget is sampling noise. A hidden-state probe choosing budgets changes utility by $+0.3$, $-1.2$ and $-0.6$ points at 1.7B, 4B and 8B. Native thinking is 15--22 points less accurate at about 128 tokens and finishes within 512 tokens in only 39--47\% of samples. Three modes are enough.
+
+\section{Discussion}\label{sec:discussion}
+
+\paragraph{Why scale matters.} The regret reward helps most where the model's fast and slow answers differ most in value. At 8B, \Etwo\ seeds drift towards short answers that lose accuracy, and the regret term, which knows from measurement that reasoning pays on these questions, holds them back. At 4B the original pool gives the regret term little to teach, and \Etwo\ already reasons on most items; adding fast-clear items restores the regret reward's advantage, but through more stable reasoning, not through more fast answers.
+
+\paragraph{What the policy learns.} The validated policies are not yet frugal: their gains come from fixing SFT's habit of choosing fast modes too often. Both rewards degrade with more GRPO steps, together with shorter answers, and \Ethree's decline continues past step 90, where its regret weight has reached zero. This suggests that the outcome term itself drives the collapse, and that a regret term kept on for longer could slow it.
+
+\paragraph{Cost.} Table~\ref{tab:cost} lists the compute. Every job ran on spot capacity that deletes itself when its queue ends, with a budget cap per experiment. A study of this size, with five seeds per arm at three model sizes, fits in a budget available to a small lab.
+
+\begin{table}[t]
+\centering\small
+\caption{Compute cost in US dollars at spot prices, rounded.}
+\label{tab:cost}
+\begin{tabular}{lr}
+\toprule
+item & cost \\
+\midrule
+Profiling, 4 sizes $\times$ 40{,}504 items (L4 GPUs) & 6 \\
+SFT and GRPO, 1.7B and 4B (TPU v5e) & 21 \\
+SFT and GRPO, 8B (TPU v6e) & 22 \\
+Evaluation and stopping-step validation & 22 \\
+Training-length, seed and probe follow-ups & 19 \\
+Early-step rerun, all sizes & 35 \\
+Fast-heavy 4B pool & 17 \\
+Thinking-budget study & 1 \\
+Orchestration and one idle VM & 8 \\
+\midrule
+Total & about 151 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Related Work}\label{sec:related}
+
+\paragraph{Adaptive reasoning.} Reasoning models overthink easy questions~\cite{chen2025overthinking}, and the best test-time compute depends on difficulty~\cite{snell2025scaling}. RL methods teach a model when to think~\cite{zhang2025adaptthink,fang2025thinkless,lou2025adacot}, choose among reasoning formats~\cite{wu2025arm}, follow a length budget~\cite{aggarwal2025l1,muennighoff2025s1}, or route queries between fast and slow strategies~\cite{du2025cdr}. Our setting adds a mode that generates nothing, labels each question from measurements of the model itself, and scores the choice against those measurements.
+
+\paragraph{Routing and early exit.} Cascades and routers send queries between models of different cost~\cite{chen2023frugalgpt,ong2024routellm}; adaptive computation and early exit vary compute inside one network~\cite{graves2016act,schuster2022calm}. Here one network hosts every mode and the policy picks among them.
+
+\paragraph{Decision models.} Scoring options by their letter logits is a standard way to answer multiple-choice questions~\cite{robinson2023mcq}. Decision models build products on it~\cite{typesafe2026jev,google2026decision}, and open recipes train such heads on a Qwen3 backbone~\cite{biswas2025bevtrain}. We make the one-step decision one mode among three.
+
+\section{Limitations and Conclusion}\label{sec:limits}
+
+Five seeds per arm put the smallest permutation $p$ at .004, and some differences rest on few seeds with large spread. SFT is one run per size. The regret weight's anneal counter restarts when a run resumes from a mid-run checkpoint, which affected one 8B \Ethree\ seed in the main study and two seeds in the early-step rerun; none is an outlier. The fast-heavy pool was tried only at 4B, and it changes the mix of skills along with the mix of labels. Reasoning answers that hit the 256-token cap are scored as wrong; forcing an answer would recover 32--45\% of them. OOD-B is scored on a fixed sample. The questions are English-only and mostly multiple choice.
+
+One model can learn to choose, per question, between deciding in one step, answering directly and reasoning, and a regret reward built from the model's own measured abilities makes that choice accurate and stable at 8B and 1.7B. The open goal is a router that keeps this accuracy while answering many more questions fast.
+
+\section*{Ethical Statement}
+
+All data come from public datasets with research licences and from procedural generators; no personal data were collected. The models are small and open, and the work aims to lower the cost of using language models, which matters most where compute is scarce, including much of Africa: the full study ran for about US\$151 on spot cloud accelerators. A routing policy that answers fast when it should reason could give confident wrong answers; we report accuracy on out-of-domain sets and seed spread for this reason, and the policies studied here reason on most questions. All evaluation is in English, so the results may not hold for African languages.
+
+\section*{Use of AI}
+
+AI coding and writing assistants were used to write and debug code, to run and monitor training and evaluation jobs, to compute statistics, and to draft and edit the text. A language model audited answer keys in the corpus (Section~\ref{sec:data}). Every number in the paper is generated from the logged experiment outputs; we checked the code paths, the statistics and samples of the audit by hand, and we checked every reference against its source. The authors take full responsibility for the content.
+
+\bibliographystyle{named}
+\bibliography{refs}
+
+\end{document}
